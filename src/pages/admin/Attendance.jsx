@@ -3,6 +3,7 @@ import Modal from "../../components/ui/Modal";
 import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Wrapper from "../../components/layouts/Wrapper";
+import { resolveAssetUrl } from "../../api/config";
 
 export default function Attendance() {
   const { allAttendance, fetchAllAttendance, users, fetchUsers, loading } =
@@ -47,13 +48,12 @@ export default function Attendance() {
   const formatImageSrc = (src) => {
     if (!src) return "";
 
-    if (src.startsWith("http")) return src;
-
-    if (src.startsWith("/")) {
-      return `${import.meta.env.VITE_API_URL || "http://localhost:7000"}${src}`;
-    }
-
     if (src.startsWith("data:image")) return src;
+
+    if (src.startsWith("http") || src.startsWith("//")) return src;
+
+    // Backend serves photos outside the /api prefix, so use the backend origin.
+    if (src.startsWith("/")) return resolveAssetUrl(src);
 
     return `data:image/jpeg;base64,${src}`;
   };

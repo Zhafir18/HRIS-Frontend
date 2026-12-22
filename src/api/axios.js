@@ -1,7 +1,8 @@
 import axios from "axios";
+import { API_URL } from "./config";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://103.197.191.97:5000/api",
+  baseURL: API_URL,
   withCredentials: true,
 });
 
