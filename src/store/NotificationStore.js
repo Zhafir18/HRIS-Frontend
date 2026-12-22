@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import api from "../api/axios";
-import { API_ORIGIN, IS_API_URL_FALLBACK, IS_RELATIVE_API } from "../api/config";
+import { API_ORIGIN, IS_RELATIVE_API } from "../api/config";
 import { io } from "socket.io-client";
 
 const useNotificationStore = create((set, get) => ({
@@ -16,7 +16,8 @@ const useNotificationStore = create((set, get) => ({
     // Socket connects to the backend origin (VITE_API_URL without /api).
     // For a relative VITE_API_URL let Socket.IO use the page origin.
     // Force backend port 5000 if the legacy default accidentally points to 5001.
-    let socketUrl;
+    // Socket ke origin backend. Setup lama: alamat :5001 (nginx frontend) dialihkan ke :5000 (backend).
+    const socketUrl = IS_RELATIVE_API ? undefined : API_ORIGIN.replace(/:5001$/, ":5000");
     if (IS_RELATIVE_API) {
       socketUrl = undefined;
     } else {
