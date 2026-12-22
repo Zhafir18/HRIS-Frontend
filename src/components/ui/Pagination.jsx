@@ -1,75 +1,92 @@
-export default function Pagination({ currentPage, totalItems, itemsPerPage, onPageChange }) {
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+export default function Pagination({
+  currentPage,
+  totalItems,
+  itemsPerPage,
+  onPageChange,
+}) {
+  const totalPages = Math.max(1, Math.ceil((totalItems || 0) / itemsPerPage));
 
   if (totalPages <= 1) return null;
 
-  return (
-    <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-t border-gray-100">
-      <div className="flex-1 flex justify-between sm:hidden">
-        <button
-          onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-          disabled={currentPage === 1}
-          className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          Previous
-        </button>
-        <button
-          onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-          disabled={currentPage === totalPages}
-          className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
-      <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm text-gray-700">
-            Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to{" "}
-            <span className="font-medium">
-              {Math.min(currentPage * itemsPerPage, totalItems)}
-            </span>{" "}
-            of <span className="font-medium">{totalItems}</span> results
-          </p>
-        </div>
-        <div>
-          <nav
-            className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px"
-            aria-label="Pagination"
-          >
-            <button
-              onClick={() => onPageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
-            >
-              <span className="sr-only">Previous</span>
-              <span className="text-lg">←</span>
-            </button>
-            
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                onClick={() => onPageChange(page)}
-                className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
-                  currentPage === page
-                    ? "z-10 bg-blue-50 border-blue-500 text-blue-600"
-                    : "bg-white border-gray-300 text-gray-500 hover:bg-gray-50"
-                }`}
-              >
-                {page}
-              </button>
-            ))}
+  // Clamp so a shrunken result set never leaves the user on a stale page.
+  const page = Math.min(Math.max(currentPage, 1), totalPages);
 
+  const from = (page - 1) * itemsPerPage + 1;
+  const to = Math.min(page * itemsPerPage, totalItems);
+
+  // Window of at most 3 pages that always contains the active page.
+  const start = Math.max(1, Math.min(page - 1, totalPages - 2));
+  const end = Math.min(totalPages, start + 2);
+
+  const pages = [];
+  if (start > 1) pages.push(1);
+  if (start > 2) pages.push("start-ellipsis");
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < totalPages - 1) pages.push("end-ellipsis");
+  if (end < totalPages) pages.push(totalPages);
+
+  const navButton =
+    "inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-ink-200 bg-white px-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-40 disabled:hover:bg-white";
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-ink-200 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-ink-500">
+        Showing <span className="font-medium text-ink-700">{from}</span>–
+        <span className="font-medium text-ink-700">{to}</span> of{" "}
+        <span className="font-medium text-ink-700">{totalItems}</span>
+      </p>
+
+      <nav className="flex items-center gap-1" aria-label="Pagination">
+        <button
+          type="button"
+          onClick={() => onPageChange(page - 1)}
+          disabled={page <= 1}
+          className={navButton}
+          aria-label="Previous page"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        {pages.map((item) =>
+          typeof item === "number" ? (
             <button
-              onClick={() => onPageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+              key={item}
+              type="button"
+              onClick={() => onPageChange(item)}
+              aria-current={page === item ? "page" : undefined}
+              className={`${navButton} ${
+                page === item
+                  ? "border-brand-600 bg-brand-600 text-white hover:bg-brand-600"
+                  : ""
+              }`}
             >
-              <span className="sr-only">Next</span>
-              <span className="text-lg">→</span>
+              {item}
             </button>
-          </nav>
-        </div>
-      </div>
+          ) : (
+            <span
+              key={item}
+              className="inline-flex h-8 min-w-8 items-center justify-center px-1 text-sm text-ink-400"
+              aria-hidden="true"
+            >
+              …
+            </span>
+          ),
+        )}
+
+        <button
+          type="button"
+          onClick={() => onPageChange(page + 1)}
+          disabled={page >= totalPages}
+          className={navButton}
+          aria-label="Next page"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </nav>
     </div>
   );
 }

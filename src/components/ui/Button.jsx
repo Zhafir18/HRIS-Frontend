@@ -7,13 +7,16 @@ export default function Button({
   loading = false,
   className = "",
 }) {
-  const base = "px-4 py-2 rounded-lg text-white transition flex items-center justify-center gap-2 font-medium";
+  const base =
+    "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium px-4 py-2 transition-colors disabled:opacity-50";
 
   const variants = {
-    primary: "bg-blue-600 hover:bg-blue-700 shadow-sm",
-    success: "bg-green-600 hover:bg-green-700 shadow-sm",
-    danger: "bg-red-600 hover:bg-red-700 shadow-sm",
-    secondary: "bg-gray-100 text-gray-700 hover:bg-gray-200",
+    primary: "bg-brand-600 text-white hover:bg-brand-700",
+    success: "bg-emerald-600 text-white hover:bg-emerald-700",
+    danger: "bg-rose-600 text-white hover:bg-rose-700",
+    secondary: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
+    ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
+    gray: "bg-ink-100 text-ink-700 hover:bg-ink-200",
   };
 
   const isDisabled = disabled || loading;
@@ -23,12 +26,10 @@ export default function Button({
       type={type}
       onClick={onClick}
       disabled={isDisabled}
-      className={`${base} ${variants[variant]} ${
-        isDisabled ? "opacity-50 cursor-not-allowed" : ""
-      } ${className}`}
+      className={`${base} ${variants[variant] || variants.primary} ${className}`}
     >
       {loading && (
-        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" />
       )}
       {children}
     </button>

@@ -2,28 +2,36 @@ import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
-import Input from "../../components/ui/Input";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
+import PageHeader from "../../components/ui/PageHeader";
+import { TextField } from "../../components/ui/Field";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 
 export default function Offices() {
   const { offices, fetchOffices, createOffice, updateOffice, deleteOffice, loading } = useAdminStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedOffice, setSelectedOffice] = useState(null);
-  const [formData, setFormData] = useState({ name: "", latitude: "", longitude: "", radius: 100 });
+  const [formData, setFormData] = useState({
+    name: "",
+    latitude: "",
+    longitude: "",
+    radius: 100,
+  });
 
   useEffect(() => {
     fetchOffices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openModal = (office = null) => {
     if (office) {
       setSelectedOffice(office);
-      setFormData({ 
-        name: office.name, 
-        latitude: office.latitude, 
+      setFormData({
+        name: office.name,
+        latitude: office.latitude,
         longitude: office.longitude,
-        radius: office.radius
+        radius: office.radius,
       });
     } else {
       setSelectedOffice(null);
@@ -39,133 +47,184 @@ export default function Offices() {
         ...formData,
         latitude: parseFloat(formData.latitude),
         longitude: parseFloat(formData.longitude),
-        radius: parseInt(formData.radius)
+        radius: parseInt(formData.radius),
       };
 
       if (selectedOffice) {
         await updateOffice(selectedOffice.id, payload);
-        Swal.fire("Success", "Office updated", "success");
       } else {
         await createOffice(payload);
-        Swal.fire("Success", "Office created", "success");
       }
       fetchOffices();
       setIsModalOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: selectedOffice ? "Office updated" : "Office created",
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (err) {
-      Swal.fire("Error", "Failed to save office", "error");
+      Swal.fire({
+        icon: "error",
+        title: "Something went wrong",
+        text: err.response?.data?.message || "Failed to save office",
+      });
     }
   };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "This office location will be removed!",
+      title: "Delete this office?",
+      text: "This office location will be removed.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, delete it!",
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#e11d48",
+      cancelButtonColor: "#565651",
+      reverseButtons: true,
     });
 
-    if (result.isConfirmed) {
-      try {
-        await deleteOffice(id);
-        Swal.fire("Deleted!", "Office has been deleted.", "success");
-        fetchOffices();
-      } catch (err) {
-        Swal.fire("Error", "Failed to delete office", "error");
-      }
+    if (!result.isConfirmed) return;
+
+    try {
+      await deleteOffice(id);
+      fetchOffices();
+      Swal.fire({
+        icon: "success",
+        title: "Office deleted",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Delete failed",
+        text: err.response?.data?.message || "Failed to delete office",
+      });
     }
   };
 
   return (
     <Wrapper>
       <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold text-slate-800">Manage Offices</h3>
-        <Button onClick={() => openModal()}>+ Add Office</Button>
-      </div>
+        <PageHeader
+          title="Offices"
+          description="Work locations and their attendance geofences."
+        >
+          <Button onClick={() => openModal()}>Add office</Button>
+        </PageHeader>
 
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-100 uppercase font-bold text-slate-500 text-xs">
-            <tr>
-              <th className="py-5 px-8">Name</th>
-              <th className="py-5 px-8">Coordinates</th>
-              <th className="py-5 px-8">Radius</th>
-              <th className="py-5 px-8 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50 text-sm">
+        <TableWrapper>
+          <THead>
+            <TH>Name</TH>
+            <TH>Coordinates</TH>
+            <TH>Radius</TH>
+            <TH className="text-right">Actions</TH>
+          </THead>
+          <TBody>
             {offices.length > 0 ? (
               offices.map((office) => (
-                <tr key={office.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-5 px-8 font-bold text-slate-900">{office.name}</td>
-                  <td className="py-5 px-8 text-slate-500 font-mono text-xs">{office.latitude}, {office.longitude}</td>
-                  <td className="py-5 px-8 text-slate-600 font-medium">{office.radius}m</td>
-                  <td className="py-5 px-8 text-right space-x-4">
-                    <button onClick={() => openModal(office)} className="text-indigo-600 hover:text-indigo-800 font-bold transition-colors">Edit</button>
-                    <button onClick={() => handleDelete(office.id)} className="text-rose-600 hover:text-rose-800 font-bold transition-colors">Delete</button>
-                  </td>
-                </tr>
+                <TR key={office.id}>
+                  <TD className="font-medium text-ink-900">{office.name}</TD>
+                  <TD className="font-mono text-xs text-ink-500">
+                    {office.latitude}, {office.longitude}
+                  </TD>
+                  <TD className="tabular-nums">{office.radius} m</TD>
+                  <TD>
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openModal(office)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(office.id)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </TD>
+                </TR>
               ))
             ) : (
-              <tr>
-                <td colSpan="4" className="py-12 text-center text-slate-400 italic">No offices found.</td>
-              </tr>
+              <EmptyRow colSpan={4}>No offices yet.</EmptyRow>
             )}
-          </tbody>
-        </table>
-      </div>
+          </TBody>
+        </TableWrapper>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={selectedOffice ? "Edit Office" : "Add Office"}>
-        <form onSubmit={handleSubmit} className="space-y-5 pt-4 text-left">
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Office Name</label>
-            <Input
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title={selectedOffice ? "Edit office" : "Add office"}
+          description="Attendance is only accepted inside this radius."
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <TextField
+              id="office-name"
+              label="Office name"
               required
-              className="mt-1"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
             />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Latitude</label>
-              <Input
-                required
+
+            <div className="grid grid-cols-2 gap-3">
+              <TextField
+                id="latitude"
+                label="Latitude"
                 type="number"
                 step="any"
-                className="mt-1 font-mono text-xs"
+                required
                 value={formData.latitude}
-                onChange={(e) => setFormData({ ...formData, latitude: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, latitude: e.target.value })
+                }
               />
-            </div>
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Longitude</label>
-              <Input
-                required
+              <TextField
+                id="longitude"
+                label="Longitude"
                 type="number"
                 step="any"
-                className="mt-1 font-mono text-xs"
+                required
                 value={formData.longitude}
-                onChange={(e) => setFormData({ ...formData, longitude: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, longitude: e.target.value })
+                }
               />
             </div>
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Geofence Radius (meters)</label>
-            <Input
-              required
+
+            <TextField
+              id="radius"
+              label="Geofence radius (meters)"
               type="number"
-              className="mt-1"
+              required
+              hint="Employees must be within this distance to check in."
               value={formData.radius}
-              onChange={(e) => setFormData({ ...formData, radius: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, radius: e.target.value })
+              }
             />
-          </div>
-          <Button type="submit" disabled={loading} className="w-full">
-            {selectedOffice ? "Update Office Location" : "Save Office Location"}
-          </Button>
-        </form>
-      </Modal>
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setIsModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={loading} className="flex-1">
+                {selectedOffice ? "Save changes" : "Create office"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </Wrapper>
   );

@@ -12,38 +12,37 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
     return () => {
       stopCamera();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const startCamera = async () => {
+    setError(null);
     try {
-      const constraints = {
-        video: { 
-          facingMode: "user",
-          width: { ideal: 1280 },
-          height: { ideal: 720 }
-        },
-        audio: false,
-      };
-      const newStream = await navigator.mediaDevices.getUserMedia(constraints);
-      setStream(newStream);
+      const mediaStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: 640, height: 480 },
+      });
+
+      setStream(mediaStream);
       if (videoRef.current) {
-        videoRef.current.srcObject = newStream;
+        videoRef.current.srcObject = mediaStream;
       }
     } catch (err) {
-      console.error("Error accessing camera:", err);
-      setError("Gagal mengakses kamera. Pastikan izin kamera telah diberikan.");
+      console.error("Camera error:", err);
+      setError("Camera access denied. Please allow camera permission.");
     }
   };
 
   const stopCamera = () => {
     if (stream) {
       stream.getTracks().forEach((track) => track.stop());
+      setStream(null);
     }
   };
 
   const handleCapture = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
+
     if (!video || !canvas) return;
 
     const context = canvas.getContext("2d");
@@ -60,25 +59,22 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
 
     context.restore();
 
-    const base64Image = canvas.toDataURL("image/jpeg", 0.7);
-    onCapture(base64Image);
+    onCapture(canvas.toDataURL("image/jpeg", 0.7));
     stopCamera();
   };
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
-      <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-inner border border-gray-100">
+    <div className="flex flex-col gap-3">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-ink-900">
         {error ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-3">
-              <span className="text-xl">⚠️</span>
-            </div>
-            <p className="text-sm font-medium text-gray-200">{error}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
+            <p className="text-sm text-ink-200">{error}</p>
             <button
+              type="button"
               onClick={startCamera}
-              className="mt-4 text-xs font-bold text-blue-400 hover:text-blue-300 underline"
+              className="text-xs font-medium text-brand-300 underline underline-offset-2 hover:text-brand-200"
             >
-              Coba lagi
+              Try again
             </button>
           </div>
         ) : (
@@ -88,11 +84,11 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
               autoPlay
               playsInline
               muted
-              className="w-full h-full object-contain"
+              className="h-full w-full object-cover [transform:scaleX(-1)]"
             />
-            {!stream && !error && (
-              <div className="absolute inset-0 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm">
-                <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            {!stream && (
+              <div className="absolute inset-0 flex items-center justify-center bg-ink-900/60">
+                <span className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               </div>
             )}
           </>
@@ -101,9 +97,9 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
 
       <canvas ref={canvasRef} className="hidden" />
 
-      <div className="flex gap-3 w-full">
+      <div className="flex gap-2">
         <Button
-          variant="danger"
+          variant="secondary"
           onClick={() => {
             stopCamera();
             onCancel();
@@ -111,14 +107,14 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
           className="flex-1"
           disabled={loading}
         >
-          Batal
+          Cancel
         </Button>
         <Button
           onClick={handleCapture}
-          className="flex-1 bg-blue-600 hover:bg-blue-700"
+          className="flex-1"
           disabled={!stream || loading}
         >
-          Ambil Foto
+          Take photo
         </Button>
       </div>
     </div>

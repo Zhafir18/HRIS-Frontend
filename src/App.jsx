@@ -10,15 +10,13 @@ import Roles from "./pages/admin/Roles";
 import AttendanceLogs from "./pages/admin/Attendance";
 import Departments from "./pages/admin/Departments";
 import Offices from "./pages/admin/Offices";
-
-import { useEffect } from "react";
-import useUserStore from "./store/UserStore";
-
 import LeaveRequests from "./pages/LeaveRequests";
 import ManageLeaves from "./pages/admin/ManageLeaves";
 import Salary from "./pages/Salary";
 import ManageSalary from "./pages/admin/ManageSalary";
 import ChatWidget from "./components/ChatWidget";
+import useUserStore from "./store/UserStore";
+import { useEffect } from "react";
 
 function App() {
   const getMe = useUserStore((state) => state.getMe);
@@ -38,17 +36,20 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leave-requests" element={<LeaveRequests />} />
-        <Route path="/admin/attendance" element={<AttendanceLogs />} />
-        <Route path="/admin/users" element={<Users />} />
-        <Route path="/admin/roles" element={<Roles />} />
-        <Route path="/admin/departments" element={<Departments />} />
-        <Route path="/admin/offices" element={<Offices />} />
-        <Route path="/admin/leaves" element={<ManageLeaves />} />
-        <Route path="/admin/salary" element={<ManageSalary />} />
         <Route path="/salary" element={<Salary />} />
-        <Route path="/admin" element={<Navigate to="/admin/attendance" />} />
 
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/attendance" element={<AttendanceLogs />} />
+          <Route path="/admin/users" element={<Users />} />
+          <Route path="/admin/roles" element={<Roles />} />
+          <Route path="/admin/departments" element={<Departments />} />
+          <Route path="/admin/offices" element={<Offices />} />
+          <Route path="/admin/leaves" element={<ManageLeaves />} />
+          <Route path="/admin/salary" element={<ManageSalary />} />
+        </Route>
+        <Route path="/admin" element={<Navigate to="/admin/attendance" replace />} />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <ChatWidget />
     </BrowserRouter>

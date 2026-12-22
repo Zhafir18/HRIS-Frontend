@@ -5,6 +5,18 @@ import UploadModal from "./UploadModal";
 import useAttendanceStore from "../../store/AttendanceStore";
 import Swal from "sweetalert2";
 
+const getBrowserLocation = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      return reject(new Error("Geolocation not supported"));
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve(`${pos.coords.latitude},${pos.coords.longitude}`),
+      (err) => reject(err),
+      { timeout: 5000, enableHighAccuracy: true },
+    );
+  });
+
 export default function AttendanceCard({ data }) {
   const { checkIn, checkOut, loading } = useAttendanceStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -26,15 +38,14 @@ export default function AttendanceCard({ data }) {
 
   const handleCheckOut = async () => {
     const result = await Swal.fire({
-      title: 'Konfirmasi Check Out',
-      text: "Apakah Anda yakin ingin melakukan check-out sekarang?",
-      icon: 'question',
+      title: "Confirm check out",
+      text: "Are you sure you want to check out now?",
+      icon: "question",
       showCancelButton: true,
-      confirmButtonColor: '#10b981',
-      cancelButtonColor: '#ef4444',
-      confirmButtonText: 'Ya, Check Out',
-      cancelButtonText: 'Batal',
-      background: '#ffffff',
+      confirmButtonColor: "#059669",
+      cancelButtonColor: "#565651",
+      confirmButtonText: "Yes, check out",
+      cancelButtonText: "Cancel",
     });
 
     if (result.isConfirmed) {
@@ -47,23 +58,10 @@ export default function AttendanceCard({ data }) {
     try {
       let currentPosition = "-6.2,106.8";
 
-      const getBrowserLocation = () => {
-        return new Promise((resolve, reject) => {
-          if (!navigator.geolocation) {
-            return reject(new Error("Geolocation not supported"));
-          }
-          navigator.geolocation.getCurrentPosition(
-            (pos) => resolve(`${pos.coords.latitude},${pos.coords.longitude}`),
-            (err) => reject(err),
-            { timeout: 5000, enableHighAccuracy: true }
-          );
-        });
-      };
-
       try {
         currentPosition = await getBrowserLocation();
       } catch (browserErr) {
-        console.warn("Browser Geolocation failed, trying IP API:", browserErr.message);
+        console.warn("Browser geolocation failed, trying IP API:", browserErr.message);
         try {
           const res = await fetch("https://get.geojs.io/v1/ip/geo.json");
           const locData = await res.json();
@@ -86,34 +84,32 @@ export default function AttendanceCard({ data }) {
       if (currentMode === "check-in") {
         await checkIn(payload);
         Swal.fire({
-          icon: 'success',
-          title: 'Success!',
-          text: 'Berhasil melakukan check-in.',
-          timer: 3000,
+          icon: "success",
+          title: "Checked in",
+          text: "Your attendance has been recorded.",
+          timer: 2500,
           showConfirmButton: false,
-          background: '#ffffff',
-          iconColor: '#3b82f6',
         });
       } else {
         await checkOut(payload);
         Swal.fire({
-          icon: 'success',
-          title: 'Success!',
-          text: 'Berhasil melakukan check-out.',
-          timer: 3000,
+          icon: "success",
+          title: "Checked out",
+          text: "Have a good rest of your day.",
+          timer: 2500,
           showConfirmButton: false,
-          background: '#ffffff',
-          iconColor: '#10b981',
         });
       }
 
       setIsModalOpen(false);
     } catch (err) {
       Swal.fire({
-        icon: 'error',
-        title: 'Gagal!',
-        text: err.response?.data?.message || err.message || "Gagal melakukan absensi.",
-        confirmButtonColor: '#3b82f6',
+        icon: "error",
+        title: "Something went wrong",
+        text:
+          err.response?.data?.message ||
+          err.message ||
+          "Failed to record attendance.",
       });
       console.error(err);
     }
@@ -130,37 +126,73 @@ export default function AttendanceCard({ data }) {
     );
   };
 
-  const todayAttendance = isToday(data?.attendance?.log_in_time) ? data.attendance : null;
+  const todayAttendance = isToday(data?.attendance?.log_in_time)
+    ? data.attendance
+    : null;
   const isCheckedIn = !!todayAttendance;
   const isCheckedOut = !!todayAttendance?.log_out_time;
 
-  const dateTimeNow = now.toLocaleString("id-ID", {
-    dateStyle: "medium",
-    timeStyle: "medium",
-  });
+  const stateLabel = isCheckedOut
+    ? "Day complete"
+    : isCheckedIn
+      ? "Working"
+      : "Not checked in";
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow">
-      <div className="flex justify-between items-center mb-6">
-        <h3 className="text-md text-gray-700 font-bold tabular-nums">
-          {dateTimeNow}
-        </h3>
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-2xl font-semibold tabular-nums tracking-tight text-ink-900">
+            {now.toLocaleTimeString("id-ID", { timeStyle: "short" })}
+          </p>
+          <p className="mt-0.5 text-sm text-ink-500">
+            {now.toLocaleDateString("id-ID", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </p>
+        </div>
+
+        <span
+          className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
+            isCheckedOut
+              ? "bg-ink-100 text-ink-600"
+              : isCheckedIn
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-amber-50 text-amber-700"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              isCheckedOut
+                ? "bg-ink-400"
+                : isCheckedIn
+                  ? "bg-emerald-500"
+                  : "bg-amber-500"
+            }`}
+          />
+          {stateLabel}
+        </span>
       </div>
 
-      <div className="flex gap-4 mb-6">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           onClick={() => openModal("check-in")}
           disabled={loading || isCheckedIn}
+          className="flex-1 py-2.5"
         >
-          Check In
+          Check in
         </Button>
 
         <Button
           variant="success"
           onClick={handleCheckOut}
           disabled={loading || !isCheckedIn || isCheckedOut}
+          className="flex-1 py-2.5"
         >
-          Check Out
+          Check out
         </Button>
       </div>
 
