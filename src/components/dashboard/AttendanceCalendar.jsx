@@ -2,9 +2,24 @@ import { useState, useRef, useEffect } from "react";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export default function AttendanceCalendar({ attendance }) {
-  const [activeTooltip, setActiveTooltip] = useState(null);
+const formatTime = (value) =>
+  value
+    ? new Date(value).toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "—";
+
+/**
+ * AttendanceCalendar — month grid of the current month.
+ * Clicking a day that has a record opens a detail panel *below* the grid
+ * (instead of a floating tooltip inside the cell) so the information is never
+ * clipped by the card's `overflow-hidden` or the viewport edge.
+ */
+export default function AttendanceCalendar({ attendance = [] }) {
+  const [selectedDay, setSelectedDay] = useState(null);
   const calendarRef = useRef(null);
+  const detailRef = useRef(null);
 
   const now = new Date();
   const year = now.getFullYear();
@@ -15,19 +30,51 @@ export default function AttendanceCalendar({ attendance }) {
   const offset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
 
   const today = now.getDate();
+  const monthLabel = now.toLocaleDateString("id-ID", {
+    month: "short",
+    year: "numeric",
+  });
+
+  const records = Array.isArray(attendance) ? attendance : [];
 
   const getAttendanceForDay = (day) =>
-    attendance.find((att) => new Date(att.log_in_time).getDate() === day);
+    records.find((att) => {
+      if (!att?.log_in_time) return false;
+      const date = new Date(att.log_in_time);
+      return (
+        date.getFullYear() === year &&
+        date.getMonth() === month &&
+        date.getDate() === day
+      );
+    });
+
+  const selectedRecord =
+    selectedDay !== null ? getAttendanceForDay(selectedDay) : null;
 
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (calendarRef.current && !calendarRef.current.contains(e.target)) {
-        setActiveTooltip(null);
+        setSelectedDay(null);
       }
     };
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setSelectedDay(null);
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
+
+  const handleSelect = (day) => {
+    setSelectedDay((current) => (current === day ? null : day));
+    // Make sure the detail panel is visible after the grid on small screens.
+    requestAnimationFrame(() => {
+      detailRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  };
 
   return (
     <div ref={calendarRef}>
@@ -66,71 +113,76 @@ export default function AttendanceCalendar({ attendance }) {
           const isPresent = !!record;
           const isToday = day === today;
           const isPast = day < today;
+          const isSelected = selectedDay === day && isPresent;
 
           return (
-            <div key={day} className="relative">
-              <button
-                type="button"
-                disabled={!isPresent}
-                onClick={() =>
-                  setActiveTooltip(activeTooltip === day ? null : day)
-                }
-                className={`grid aspect-square w-full place-items-center rounded-md text-xs transition-colors ${
-                  isPresent
-                    ? "bg-emerald-50 font-medium text-emerald-700 hover:bg-emerald-100"
-                    : isPast
-                      ? "text-ink-300"
-                      : "text-ink-400"
-                } ${
-                  isToday
-                    ? "ring-1 ring-inset ring-brand-500 font-semibold text-brand-700"
-                    : ""
-                } ${isPresent ? "cursor-pointer" : "cursor-default"}`}
-              >
-                {day}
-              </button>
-
-              {activeTooltip === day && record && (
-                <div className="absolute bottom-full left-1/2 z-40 mb-1.5 w-44 -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-900 p-2.5 text-[11px] text-ink-200 shadow-pop">
-                  <p className="mb-1.5 border-b border-ink-700 pb-1 font-medium text-white">
-                    {day}{" "}
-                    {now.toLocaleDateString("id-ID", {
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </p>
-                  <div className="space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-ink-400">In</span>
-                      <span className="tabular-nums">
-                        {new Date(record.log_in_time).toLocaleTimeString(
-                          "id-ID",
-                          { hour: "2-digit", minute: "2-digit" },
-                        )}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-ink-400">Out</span>
-                      <span className="tabular-nums">
-                        {record.log_out_time
-                          ? new Date(record.log_out_time).toLocaleTimeString(
-                              "id-ID",
-                              { hour: "2-digit", minute: "2-digit" },
-                            )
-                          : "—"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-ink-400">Status</span>
-                      <span className="capitalize">{record.status}</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <button
+              key={day}
+              type="button"
+              disabled={!isPresent}
+              aria-pressed={isPresent ? isSelected : undefined}
+              title={isPresent ? "Lihat detail absensi" : undefined}
+              onClick={() => handleSelect(day)}
+              className={`grid aspect-square w-full place-items-center rounded-md text-xs transition-colors ${
+                isPresent
+                  ? "bg-emerald-50 font-medium text-emerald-700 hover:bg-emerald-100"
+                  : isPast
+                    ? "text-ink-300"
+                    : "text-ink-400"
+              } ${
+                isToday
+                  ? "ring-1 ring-inset ring-brand-500 font-semibold text-brand-700"
+                  : ""
+              } ${
+                isSelected ? "ring-2 ring-inset ring-emerald-600" : ""
+              } ${isPresent ? "cursor-pointer" : "cursor-default"}`}
+            >
+              {day}
+            </button>
           );
         })}
       </div>
+
+      {selectedRecord && (
+        <div
+          ref={detailRef}
+          className="mt-4 rounded-lg border border-ink-700 bg-ink-900 p-3 text-[11px] text-ink-200 shadow-pop"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2 border-b border-ink-700 pb-1.5">
+            <p className="font-medium text-white">
+              {selectedDay} {monthLabel}
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedDay(null)}
+              className="rounded px-1.5 py-0.5 text-ink-400 transition-colors hover:bg-ink-800 hover:text-white"
+              aria-label="Tutup detail"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="space-y-1">
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-400">In</span>
+              <span className="tabular-nums">
+                {formatTime(selectedRecord.log_in_time)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-400">Out</span>
+              <span className="tabular-nums">
+                {formatTime(selectedRecord.log_out_time)}
+              </span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-400">Status</span>
+              <span className="capitalize">
+                {selectedRecord.status || "—"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
