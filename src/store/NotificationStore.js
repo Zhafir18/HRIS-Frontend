@@ -18,14 +18,7 @@ const useNotificationStore = create((set, get) => ({
     // Force backend port 5000 if the legacy default accidentally points to 5001.
     // Socket ke origin backend. Setup lama: alamat :5001 (nginx frontend) dialihkan ke :5000 (backend).
     const socketUrl = IS_RELATIVE_API ? undefined : API_ORIGIN.replace(/:5001$/, ":5000");
-    if (IS_RELATIVE_API) {
-      socketUrl = undefined;
-    } else {
-      socketUrl = IS_API_URL_FALLBACK
-        ? API_ORIGIN.replace(/:5001/, ":5000")
-        : API_ORIGIN;
-    }
-
+    
     // Get token from localStorage
     const token = localStorage.getItem("access_token");
 
