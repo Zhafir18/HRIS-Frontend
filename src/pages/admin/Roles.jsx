@@ -5,29 +5,28 @@ import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
+import PageHeader from "../../components/ui/PageHeader";
+import { TextField, TextareaField } from "../../components/ui/Field";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 
 export default function Roles() {
-  const { roles, fetchRoles, createRole, updateRole, deleteRole, loading } = useAdminStore();
+  const { roles, fetchRoles, createRole, updateRole, deleteRole, loading } =
+    useAdminStore();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRole, setSelectedRole] = useState(null);
-  const [formData, setFormData] = useState({
-    name: "",
-    description: "",
-  });
+  const [formData, setFormData] = useState({ name: "", description: "" });
 
   useEffect(() => {
     fetchRoles();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openModal = (role = null) => {
     if (role) {
       setSelectedRole(role);
-      setFormData({
-        name: role.name,
-        description: role.description || "",
-      });
+      setFormData({ name: role.name, description: role.description || "" });
     } else {
       setSelectedRole(null);
       setFormData({ name: "", description: "" });
@@ -40,130 +39,172 @@ export default function Roles() {
     try {
       if (selectedRole) {
         await updateRole(selectedRole.id, formData);
-        Swal.fire({
-          icon: 'success',
-          title: 'Updated!',
-          text: 'Role updated successfully.',
-          timer: 2000,
-          showConfirmButton: false,
-        });
       } else {
         await createRole(formData);
-        Swal.fire({
-          icon: 'success',
-          title: 'Created!',
-          text: 'New role created successfully.',
-          timer: 2000,
-          showConfirmButton: false,
-        });
       }
       await fetchRoles();
       setIsModalOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: selectedRole ? "Role updated" : "Role created",
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (err) {
       Swal.fire({
-        icon: 'error',
-        title: 'Error!',
-        text: err.response?.data?.message || 'Error saving role',
+        icon: "error",
+        title: "Something went wrong",
+        text: err.response?.data?.message || "Error saving role",
       });
     }
   };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
+      title: "Delete this role?",
+      text: "This action cannot be undone.",
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete it!'
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#e11d48",
+      cancelButtonColor: "#565651",
+      reverseButtons: true,
     });
 
-    if (result.isConfirmed) {
-      try {
-        await deleteRole(id);
-        Swal.fire(
-          'Deleted!',
-          'Role has been deleted.',
-          'success'
-        );
-        fetchRoles();
-      } catch (err) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Gagal!',
-          text: err.response?.data?.message || 'Failed to delete role.',
-        });
-      }
+    if (!result.isConfirmed) return;
+
+    try {
+      await deleteRole(id);
+      await fetchRoles();
+      // If the last row of the final page was removed, step back a page.
+      const remaining = useAdminStore.getState().roles.length;
+      const lastPage = Math.max(1, Math.ceil(remaining / itemsPerPage));
+      if (currentPage > lastPage) setCurrentPage(lastPage);
+      Swal.fire({
+        icon: "success",
+        title: "Role deleted",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Delete failed",
+        text: err.response?.data?.message || "Failed to delete role.",
+      });
     }
   };
+
+  const visibleRoles = roles.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage,
+  );
 
   return (
     <Wrapper>
       <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold">Manage Roles</h3>
-        <Button onClick={() => openModal()}>+ Add New Role</Button>
-      </div>
+        <PageHeader
+          title="Roles"
+          description="Define access levels available to employees."
+        >
+          <Button onClick={() => openModal()}>Add role</Button>
+        </PageHeader>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-100 uppercase font-bold text-gray-500 text-xs">
-            <tr>
-              <th className="py-4 px-6">Name</th>
-              <th className="py-4 px-6">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50 text-sm">
-            {roles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((role) => (
-              <tr key={role.id} className="hover:bg-gray-50 transition-colors">
-                <td className="py-4 px-6 font-medium text-gray-900">{role.name}</td>
-                <td className="py-4 px-6 space-x-2">
-                  <button onClick={() => openModal(role)} className="text-blue-600 hover:text-blue-800 font-semibold">
-                    Edit
-                  </button>
-                  <button onClick={() => handleDelete(role.id)} className="text-red-600 hover:text-red-800 font-semibold">
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <TableWrapper>
+          <THead>
+            <TH>Name</TH>
+            <TH className="text-right">Actions</TH>
+          </THead>
+          <TBody>
+            {visibleRoles.length > 0 ? (
+              visibleRoles.map((role) => (
+                 <TR key={role.id}>
+                  <TD>
+                    <div className="font-medium text-ink-900">
+                      {role.name}
+                    </div>
+                    {role.description && (
+                      <div className="mt-0.5 text-xs text-ink-500">
+                        {role.description}
+                      </div>
+                    )}
+                  </TD>
+                  <TD>
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openModal(role)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(role.id)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </TD>
+                </TR>
+              ))
+            ) : (
+              <EmptyRow colSpan={2}>No roles yet.</EmptyRow>
+            )}
+          </TBody>
+        </TableWrapper>
+
         <Pagination
           currentPage={currentPage}
           totalItems={roles.length}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
         />
-      </div>
-      
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={selectedRole ? "Edit Role" : "Add New Role"}
-      >
-        <form onSubmit={handleSubmit} className="space-y-5 text-left">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Role Name</label>
-            <input
+
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title={selectedRole ? "Edit role" : "Add role"}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <TextField
+              id="role-name"
+              label="Role name"
               required
-              placeholder="e.g. Admin, User, Manager"
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
+              placeholder="e.g. Admin, Manager, Employee"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
             />
-          </div>
-          <div className="flex gap-3 pt-4">
-            <Button type="button" variant="gray" onClick={() => setIsModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading} className="flex-1">
-              {selectedRole ? "Save Changes" : "Create Role"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+
+            <TextareaField
+              id="role-description"
+              label="Description"
+              rows={3}
+              placeholder="What can this role do?"
+              value={formData.description}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
+            />
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setIsModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={loading} className="flex-1">
+                {selectedRole ? "Save changes" : "Create role"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </Wrapper>
   );

@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
-import Input from "../../components/ui/Input";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
+import PageHeader from "../../components/ui/PageHeader";
+import { TextField, TextareaField } from "../../components/ui/Field";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 
 export default function Departments() {
   const { departments, fetchDepartments, createDepartment, updateDepartment, deleteDepartment, loading } = useAdminStore();
@@ -14,6 +16,7 @@ export default function Departments() {
 
   useEffect(() => {
     fetchDepartments();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openModal = (dept = null) => {
@@ -32,101 +35,150 @@ export default function Departments() {
     try {
       if (selectedDept) {
         await updateDepartment(selectedDept.id, formData);
-        Swal.fire("Success", "Department updated", "success");
       } else {
         await createDepartment(formData);
-        Swal.fire("Success", "Department created", "success");
       }
       fetchDepartments();
       setIsModalOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: selectedDept ? "Department updated" : "Department created",
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (err) {
-      Swal.fire("Error", "Failed to save department", "error");
+      Swal.fire({
+        icon: "error",
+        title: "Something went wrong",
+        text: err.response?.data?.message || "Failed to save department",
+      });
     }
   };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "Users in this department will lose their association!",
+      title: "Delete this department?",
+      text: "Employees in this department will lose their association.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, delete it!",
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#e11d48",
+      cancelButtonColor: "#565651",
+      reverseButtons: true,
     });
 
-    if (result.isConfirmed) {
-      try {
-        await deleteDepartment(id);
-        Swal.fire("Deleted!", "Department has been deleted.", "success");
-        fetchDepartments();
-      } catch (err) {
-        Swal.fire("Error", "Failed to delete department", "error");
-      }
+    if (!result.isConfirmed) return;
+
+    try {
+      await deleteDepartment(id);
+      fetchDepartments();
+      Swal.fire({
+        icon: "success",
+        title: "Department deleted",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Delete failed",
+        text: err.response?.data?.message || "Failed to delete department",
+      });
     }
   };
 
   return (
     <Wrapper>
       <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-xl font-bold text-slate-800">Manage Departments</h3>
-        <Button onClick={() => openModal()}>+ Add Department</Button>
-      </div>
+        <PageHeader
+          title="Departments"
+          description="Group employees by function or division."
+        >
+          <Button onClick={() => openModal()}>Add department</Button>
+        </PageHeader>
 
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-100 uppercase font-bold text-slate-500 text-xs">
-            <tr>
-              <th className="py-5 px-8">Name</th>
-              <th className="py-5 px-8">Description</th>
-              <th className="py-5 px-8 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50 text-sm">
+        <TableWrapper>
+          <THead>
+            <TH>Name</TH>
+            <TH>Description</TH>
+            <TH className="text-right">Actions</TH>
+          </THead>
+          <TBody>
             {departments.length > 0 ? (
               departments.map((dept) => (
-                <tr key={dept.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="py-5 px-8 font-bold text-slate-900">{dept.name}</td>
-                  <td className="py-5 px-8 text-slate-500">{dept.description || "-"}</td>
-                  <td className="py-5 px-8 text-right space-x-4">
-                    <button onClick={() => openModal(dept)} className="text-indigo-600 hover:text-indigo-800 font-bold transition-colors">Edit</button>
-                    <button onClick={() => handleDelete(dept.id)} className="text-rose-600 hover:text-rose-800 font-bold transition-colors">Delete</button>
-                  </td>
-                </tr>
+                <TR key={dept.id}>
+                  <TD className="font-medium text-ink-900">{dept.name}</TD>
+                  <TD className="max-w-md truncate">
+                    {dept.description || "—"}
+                  </TD>
+                  <TD>
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openModal(dept)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(dept.id)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </TD>
+                </TR>
               ))
             ) : (
-              <tr>
-                <td colSpan="3" className="py-12 text-center text-slate-400 italic">No departments found.</td>
-              </tr>
+              <EmptyRow colSpan={3}>No departments yet.</EmptyRow>
             )}
-          </tbody>
-        </table>
-      </div>
+          </TBody>
+        </TableWrapper>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={selectedDept ? "Edit Department" : "Add Department"}>
-        <form onSubmit={handleSubmit} className="space-y-6 pt-4 text-left">
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Department Name</label>
-            <Input
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title={selectedDept ? "Edit department" : "Add department"}
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <TextField
+              id="dept-name"
+              label="Department name"
               required
-              className="mt-1"
               value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, name: e.target.value })
+              }
             />
-          </div>
-          <div>
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Description</label>
-            <textarea
-              className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300 mt-1"
-              rows="4"
+
+            <TextareaField
+              id="dept-description"
+              label="Description"
+              rows={4}
+              placeholder="What does this team do?"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
             />
-          </div>
-          <Button type="submit" disabled={loading} className="w-full">
-            {selectedDept ? "Update Department" : "Create Department"}
-          </Button>
-        </form>
-      </Modal>
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setIsModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={loading} className="flex-1">
+                {selectedDept ? "Save changes" : "Create department"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </Wrapper>
   );

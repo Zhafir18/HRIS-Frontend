@@ -21,12 +21,14 @@ const useAdminStore = create((set) => ({
     set({ loading: true });
     try {
       const res = await api.get("/users", { params });
-      set({ 
+      // Backend paginates as { data, total, page, limit, totalPages } inside the
+      // ResponseInterceptor envelope, so total/totalPages sit next to data.
+      set({
         users: {
-            items: res.data.data || [],
-            total: res.data.total || 0,
-            totalPages: res.data.totalPages || 1
-        }
+          items: res.data.data || [],
+          total: res.data.total || 0,
+          totalPages: Math.max(res.data.totalPages || 0, 1),
+        },
       });
     } finally {
       set({ loading: false });
@@ -127,12 +129,12 @@ const useAdminStore = create((set) => ({
     set({ loading: true });
     try {
       const res = await api.get("/attendance/all", { params });
-      set({ 
+      set({
         allAttendance: {
-            items: res.data.data || [],
-            total: res.data.total || 0,
-            totalPages: res.data.totalPages || 1
-        }
+          items: res.data.data || [],
+          total: res.data.total || 0,
+          totalPages: Math.max(res.data.totalPages || 0, 1),
+        },
       });
     } finally {
       set({ loading: false });

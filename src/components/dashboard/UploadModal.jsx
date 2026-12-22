@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import Button from "../ui/Button";
+import Modal from "../ui/Modal";
 import CameraCapture from "./CameraCapture";
 
 export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading }) {
@@ -23,8 +24,8 @@ export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading 
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
-        const MAX_WIDTH = 600; 
-        const MAX_HEIGHT = 600; 
+        const MAX_WIDTH = 600;
+        const MAX_HEIGHT = 600;
         let width = img.width;
         let height = img.height;
 
@@ -44,19 +45,15 @@ export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading 
         canvas.height = height;
         ctx.drawImage(img, 0, 0, width, height);
 
-        const compressedBase64 = canvas.toDataURL("image/jpeg", 0.7); 
-        setPreview(compressedBase64);
+        setPreview(canvas.toDataURL("image/jpeg", 0.7));
       };
     };
     reader.readAsDataURL(file);
   };
 
   const handleConfirm = () => {
-    if (!preview) {
-      alert("Pilih atau ambil foto terlebih dahulu.");
-      return;
-    }
-    onConfirm(preview); 
+    if (!preview) return;
+    onConfirm(preview);
   };
 
   const handleClose = () => {
@@ -71,141 +68,132 @@ export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading 
     setUseCamera(false);
   };
 
+  const actionLabel = mode === "check-in" ? "Check in" : "Check out";
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in transition-all">
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden border border-gray-100 animate-in zoom-in-95 duration-200">
-        <div className="px-6 py-5 border-b flex justify-between items-center bg-gray-50/30">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest mb-1">Self-Attendance</span>
-            <h3 className="font-extrabold text-xl text-gray-900 capitalize">
-              {mode === 'check-in' ? 'Check In' : 'Check Out'}
-            </h3>
-          </div>
-          <button 
-            onClick={handleClose} 
-            className="w-10 h-10 rounded-full bg-white shadow-sm border border-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:scale-105 active:scale-95 transition-all"
-          >
-            ✕
-          </button>
-        </div>
-
-        <div className="p-8">
-          {useCamera && !preview ? (
-            <div className="space-y-6">
-              <CameraCapture 
-                onCapture={handleCapture}
-                onCancel={() => setUseCamera(false)}
-                loading={loading}
-              />
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-100"></div>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={`${actionLabel} with photo`}
+      description="We use a photo and your location to verify attendance."
+    >
+      <div className="space-y-4">
+        {useCamera && !preview ? (
+          <>
+            <CameraCapture
+              onCapture={handleCapture}
+              onCancel={() => setUseCamera(false)}
+              loading={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setUseCamera(false)}
+              className="w-full rounded-lg border border-dashed border-ink-300 py-3 text-sm font-medium text-ink-600 transition-colors hover:border-brand-400 hover:bg-brand-50/40 hover:text-brand-700"
+            >
+              Upload a photo instead
+            </button>
+          </>
+        ) : (
+          <>
+            <div
+              onClick={() => !loading && !preview && fileInputRef.current.click()}
+              className={`relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed ${
+                preview
+                  ? "border-ink-200"
+                  : "border-ink-300 hover:border-brand-400 hover:bg-brand-50/40"
+              } ${loading ? "pointer-events-none opacity-60" : ""}`}
+            >
+              {preview ? (
+                <>
+                  <img
+                    src={preview}
+                    alt="Captured preview"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPreview(null);
+                      setSelectedFile(null);
+                    }}
+                    className="absolute right-2 top-2 rounded-md bg-ink-900/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-ink-900"
+                  >
+                    Retake
+                  </button>
+                </>
+              ) : (
+                <div className="px-6 text-center">
+                  <svg
+                    className="mx-auto h-6 w-6 text-ink-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16V7a2 2 0 012-2h2l2-2h6l2 2h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <p className="mt-2 text-sm font-medium text-ink-700">
+                    Choose a photo
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-500">
+                    Click to browse your files
+                  </p>
                 </div>
-                <div className="relative flex justify-center text-xs uppercase tracking-widest">
-                  <span className="bg-white px-3 text-gray-300 font-bold">Atau</span>
-                </div>
-              </div>
-              <button 
-                onClick={() => setUseCamera(false)}
-                className="w-full py-4 text-sm font-bold text-gray-500 hover:text-blue-600 hover:bg-blue-50/50 rounded-2xl border-2 border-dashed border-gray-200 transition-all flex items-center justify-center gap-2"
-              >
-                <span>Upload File dari Galeri</span>
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              <div 
-                onClick={() => !loading && !preview && fileInputRef.current.click()}
-                className={`
-                  relative aspect-video rounded-2xl border-2 border-dashed 
-                  flex flex-col items-center justify-center cursor-pointer overflow-hidden
-                  transition-all group
-                  ${preview ? 'border-blue-50/50 shadow-inner' : 'border-gray-200 hover:border-blue-400 hover:bg-blue-50/30'}
-                  ${loading ? 'opacity-50 cursor-not-allowed' : ''}
-                `}
-              >
-                {preview ? (
-                  <>
-                    <img 
-                      src={preview} 
-                      alt="Captured Preview" 
-                      className="w-full h-full object-cover" 
-                    />
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setPreview(null);
-                        setUseCamera(true);
-                      }}
-                      className="absolute top-4 right-4 bg-white/20 backdrop-blur-md hover:bg-white/40 text-white font-bold text-xs px-3 py-1.5 rounded-full border border-white/30 transition-all flex items-center gap-1.5"
-                    >
-                      <span>Foto Ulang</span>
-                    </button>
-                  </>
-                ) : (
-                  <div className="text-center p-6">
-                    <p className="text-base font-bold text-gray-800">Pilih Foto</p>
-                    <p className="text-xs text-gray-500 mt-1 max-w-[200px]">Klik untuk mengambil foto dari galeri atau seret file ke sini</p>
-                  </div>
-                )}
-                
-                {loading && (
-                  <div className="absolute inset-0 bg-white/60 flex items-center justify-center backdrop-blur-sm">
-                    <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin shadow-lg"></div>
-                  </div>
-                )}
-              </div>
-
-              {!preview && (
-                 <button 
-                  onClick={() => setUseCamera(true)}
-                  className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:shadow-blue-300 transition-all flex items-center justify-center gap-2 group transform active:scale-[0.98]"
-                >
-                   <span>Buka Kamera</span>
-                </button>
               )}
-
-              <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                accept="image/*"
-                onChange={handleFileChange}
-                disabled={loading}
-              />
-
-              <div className="flex gap-4">
-                <Button 
-                  variant="danger"
-                  className="flex-1 py-4 font-bold border-2 border-red-50 text-red-500 hover:bg-red-50 transition-all"
-                  onClick={handleClose}
-                  disabled={loading}
-                >
-                  Batal
-                </Button>
-                <Button 
-                  className="flex-1 py-4 font-extrabold shadow-xl transition-all transform active:scale-[0.98]"
-                  onClick={handleConfirm}
-                  disabled={loading || !preview}
-                  variant={mode === 'check-out' ? 'success' : 'primary'}
-                >
-                  {loading ? "Selesai..." : `Konfirmasi ${mode === 'check-in' ? 'Check In' : 'Check Out'}`}
-                </Button>
-              </div>
             </div>
-          )}
-          
-          <div className="mt-8 pt-6 border-t border-gray-50">
-             <div className="flex items-start gap-3 p-4 bg-blue-50/30 rounded-2xl border border-blue-100/50">
-                <span className="text-lg">📍</span>
-                <p className="text-[10px] text-gray-500 leading-relaxed">
-                  <strong>Penting:</strong> Lokasi GPS dan foto wajah akan diperiksa oleh sistem keamanan untuk memastikan autentisitas absensi. Pastikan Anda berada di area kerja.
-                </p>
-             </div>
-          </div>
+
+            {!preview && (
+              <button
+                type="button"
+                onClick={() => setUseCamera(true)}
+                className="w-full rounded-lg border border-ink-200 py-2.5 text-sm font-medium text-ink-700 transition-colors hover:bg-ink-50"
+              >
+                Open camera
+              </button>
+            )}
+
+            <input
+              type="file"
+              ref={fileInputRef}
+              className="hidden"
+              accept="image/*"
+              onChange={handleFileChange}
+              disabled={loading}
+            />
+          </>
+        )}
+
+        {selectedFile && (
+          <p className="truncate text-xs text-ink-400">{selectedFile.name}</p>
+        )}
+
+        <p className="rounded-lg bg-ink-50 px-3 py-2 text-xs leading-relaxed text-ink-500">
+          Your GPS location is recorded together with the photo to confirm you
+          are at a work location.
+        </p>
+
+        <div className="flex gap-2 pt-1">
+          <Button
+            variant="secondary"
+            className="flex-1 py-2.5"
+            onClick={handleClose}
+            disabled={loading}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="flex-1 py-2.5"
+            onClick={handleConfirm}
+            disabled={loading || !preview}
+            loading={loading}
+            variant={mode === "check-out" ? "success" : "primary"}
+          >
+            {actionLabel}
+          </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
-

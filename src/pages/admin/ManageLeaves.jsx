@@ -3,25 +3,40 @@ import useLeaveStore from "../../store/LeaveStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
-import Input from "../../components/ui/Input";
 import Pagination from "../../components/ui/Pagination";
 import Swal from "sweetalert2";
+import PageHeader from "../../components/ui/PageHeader";
+import Badge, { StatusBadge } from "../../components/ui/Badge";
+import { TextareaField } from "../../components/ui/Field";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
+
+const LEAVE_TYPES = {
+  ANNUAL: "Annual leave",
+  SICK: "Sick leave",
+  UNPAID: "Unpaid leave",
+  OTHER: "Other",
+};
+
+const selectClass =
+  "h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 export default function ManageLeaves() {
-  const { adminLeaves, fetchAdminLeaves, updateLeaveStatus, loading } = useLeaveStore();
+  const { adminLeaves, fetchAdminLeaves, updateLeaveStatus, loading } =
+    useLeaveStore();
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedStatus, setSelectedStatus] = useState("");
   const itemsPerPage = 8;
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [targetLeave, setTargetLeave] = useState(null);
-  const [actionType, setActionType] = useState(""); // APPROVED or REJECTED
+  const [actionType, setActionType] = useState("");
   const [adminNote, setAdminNote] = useState("");
 
   useEffect(() => {
     fetchAdminLeaves(currentPage, itemsPerPage, selectedStatus || null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, selectedStatus]);
 
-  const handleAction = async (leave, type) => {
+  const handleAction = (leave, type) => {
     setTargetLeave(leave);
     setActionType(type);
     setAdminNote("");
@@ -31,160 +46,189 @@ export default function ManageLeaves() {
   const confirmAction = async () => {
     try {
       await updateLeaveStatus(targetLeave.id, actionType, adminNote);
-      Swal.fire("Success", `Request ${actionType.toLowerCase()}`, "success");
       setIsNoteModalOpen(false);
       fetchAdminLeaves(currentPage, itemsPerPage, selectedStatus || null);
+      Swal.fire({
+        icon: "success",
+        title: `Request ${actionType.toLowerCase()}`,
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (err) {
-      Swal.fire("Error", "Failed to update status", "error");
+      Swal.fire({
+        icon: "error",
+        title: "Could not update request",
+        text: err.response?.data?.message || "Please try again.",
+      });
     }
   };
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case "APPROVED": return "bg-emerald-500 text-white";
-      case "REJECTED": return "bg-rose-500 text-white";
-      default: return "bg-amber-500 text-white";
-    }
-  };
+  const formatDate = (value) =>
+    new Date(value).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
 
   return (
     <Wrapper>
-      <div className="space-y-6 text-left">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <h1 className="text-2xl font-bold text-slate-800">Manage Employee Leaves</h1>
-          
+      <div className="space-y-6">
+        <PageHeader
+          title="Leave requests"
+          description="Review and respond to time-off requests."
+        >
           <select
-            className="w-full md:w-48 px-4 py-2 bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 text-sm font-medium"
+            className={selectClass}
             value={selectedStatus}
             onChange={(e) => {
-                setSelectedStatus(e.target.value);
-                setCurrentPage(1);
+              setSelectedStatus(e.target.value);
+              setCurrentPage(1);
             }}
+            aria-label="Filter by status"
           >
-            <option value="">All Status</option>
+            <option value="">All statuses</option>
             <option value="PENDING">Pending</option>
             <option value="APPROVED">Approved</option>
             <option value="REJECTED">Rejected</option>
           </select>
-        </div>
+        </PageHeader>
 
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden text-left">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-100 uppercase font-bold text-slate-500 text-xs">
-              <tr>
-                <th className="py-4 px-6 font-bold">Employee</th>
-                <th className="py-4 px-6 font-bold">Type</th>
-                <th className="py-4 px-6 font-bold">Dates</th>
-                <th className="py-4 px-6 font-bold">Reason</th>
-                <th className="py-4 px-6 font-bold text-center">Status</th>
-                <th className="py-4 px-6 font-bold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-50 text-sm">
-              {adminLeaves.items.length > 0 ? (
-                adminLeaves.items.map((leave) => (
-                  <tr key={leave.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-4 px-6">
-                      <div className="font-bold text-slate-900">{leave.user?.username}</div>
-                      <div className="text-[10px] text-slate-400">{leave.user?.email}</div>
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className="font-medium text-slate-700">{leave.type}</span>
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="text-xs text-slate-600">
-                      {new Date(leave.start_date).toLocaleDateString()} - {new Date(leave.end_date).toLocaleDateString()}
+        <TableWrapper>
+          <THead>
+            <TH>Employee</TH>
+            <TH>Type</TH>
+            <TH>Dates</TH>
+            <TH>Reason</TH>
+            <TH>Status</TH>
+            <TH className="text-right">Actions</TH>
+          </THead>
+          <TBody>
+            {adminLeaves.items.length > 0 ? (
+              adminLeaves.items.map((leave) => (
+                <TR key={leave.id}>
+                  <TD>
+                    <div className="font-medium text-ink-900">
+                      {leave.user?.username}
+                    </div>
+                    <div className="text-xs text-ink-500">{leave.user?.email}</div>
+                  </TD>
+                  <TD>
+                    <Badge tone="neutral">
+                      {LEAVE_TYPES[leave.type] || leave.type}
+                    </Badge>
+                  </TD>
+                  <TD className="whitespace-nowrap">
+                    {formatDate(leave.start_date)} – {formatDate(leave.end_date)}
+                  </TD>
+                  <TD className="max-w-[14rem] truncate" title={leave.reason}>
+                    {leave.reason}
+                  </TD>
+                  <TD>
+                    <StatusBadge status={leave.status} />
+                  </TD>
+                  <TD>
+                    {leave.status === "PENDING" ? (
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleAction(leave, "APPROVED")}
+                          className="rounded-md px-2.5 py-1 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAction(leave, "REJECTED")}
+                          className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                        >
+                          Reject
+                        </button>
                       </div>
-                    </td>
-                    <td className="py-4 px-6 text-slate-500 truncate max-w-[150px]" title={leave.reason}>
-                      {leave.reason}
-                    </td>
-                    <td className="py-4 px-6 text-center">
-                      <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${getStatusStyle(leave.status)}`}>
-                        {leave.status}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-right">
-                      {leave.status === "PENDING" ? (
-                        <div className="flex justify-end gap-2">
-                          <button 
-                            onClick={() => handleAction(leave, "APPROVED")}
-                            className="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-3 py-1 rounded-lg font-bold transition-all"
-                          >
-                            Approve
-                          </button>
-                          <button 
-                            onClick={() => handleAction(leave, "REJECTED")}
-                            className="bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1 rounded-lg font-bold transition-all"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="text-[10px] text-slate-400 font-medium italic">
-                          Processed
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="6" className="py-12 text-center text-slate-400 italic">
-                    {loading ? "Loading..." : "No requests found."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <Pagination 
-            currentPage={currentPage}
-            totalItems={adminLeaves.total}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-          />
-        </div>
+                    ) : (
+                      <div className="flex justify-end">
+                        <span className="text-xs text-ink-400">Processed</span>
+                      </div>
+                    )}
+                  </TD>
+                </TR>
+              ))
+            ) : (
+              <EmptyRow colSpan={6}>
+                {loading ? "Loading…" : "No leave requests match this filter."}
+              </EmptyRow>
+            )}
+          </TBody>
+        </TableWrapper>
+
+        <Pagination
+          currentPage={currentPage}
+          totalItems={adminLeaves.total}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
 
         <Modal
           isOpen={isNoteModalOpen}
           onClose={() => setIsNoteModalOpen(false)}
-          title={actionType === "APPROVED" ? "Approve Leave Request" : "Reject Leave Request"}
+          title={
+            actionType === "APPROVED"
+              ? "Approve leave request"
+              : "Reject leave request"
+          }
+          description="The employee will be notified of your decision."
         >
-          <div className="space-y-5 pt-4">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-               <p className="text-xs font-bold text-slate-500 uppercase mb-2">Request Details</p>
-               <p className="text-sm text-slate-700"><strong>Employee:</strong> {targetLeave?.user?.username}</p>
-               <p className="text-sm text-slate-700"><strong>Dates:</strong> {targetLeave && `${new Date(targetLeave.start_date).toLocaleDateString()} - ${new Date(targetLeave.end_date).toLocaleDateString()}`}</p>
-               <p className="text-sm text-slate-700"><strong>Reason:</strong> {targetLeave?.reason}</p>
-            </div>
-            
-            <div>
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-1.5 ml-1">
-                Admin Notes (Optional)
-              </label>
-              <textarea
-                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 text-sm h-24"
-                placeholder={actionType === "APPROVED" ? "Enjoy your leave!" : "Reason for rejection..."}
-                value={adminNote}
-                onChange={(e) => setAdminNote(e.target.value)}
-              ></textarea>
-            </div>
+          <div className="space-y-4">
+            <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-500">Employee</dt>
+                <dd className="font-medium text-ink-900">
+                  {targetLeave?.user?.username}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-500">Dates</dt>
+                <dd className="text-ink-900">
+                  {targetLeave &&
+                    `${formatDate(targetLeave.start_date)} – ${formatDate(
+                      targetLeave.end_date,
+                    )}`}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-ink-500">Reason</dt>
+                <dd className="text-right text-ink-900">{targetLeave?.reason}</dd>
+              </div>
+            </dl>
 
-            <div className="flex gap-3">
-               <Button 
-                variant="secondary" 
-                className="flex-1" 
+            <TextareaField
+              id="admin-note"
+              label="Note to employee (optional)"
+              rows={3}
+              placeholder={
+                actionType === "APPROVED"
+                  ? "Enjoy your time off!"
+                  : "Reason for rejection"
+              }
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+            />
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
                 onClick={() => setIsNoteModalOpen(false)}
-               >
-                 Cancel
-               </Button>
-               <Button 
-                 onClick={confirmAction} 
-                 loading={loading}
-                 className={`flex-1 ${actionType === "APPROVED" ? "bg-emerald-600 hover:bg-emerald-700" : "bg-rose-600 hover:bg-rose-700"}`}
-               >
-                 Confirm {actionType.toLowerCase()}
-               </Button>
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={confirmAction}
+                loading={loading}
+                className="flex-1"
+                variant={actionType === "APPROVED" ? "success" : "danger"}
+              >
+                {actionType === "APPROVED" ? "Approve" : "Reject"}
+              </Button>
             </div>
           </div>
         </Modal>

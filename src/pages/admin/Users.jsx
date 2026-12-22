@@ -5,6 +5,19 @@ import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
+import PageHeader from "../../components/ui/PageHeader";
+import SearchInput from "../../components/ui/SearchInput";
+import Badge from "../../components/ui/Badge";
+import { TextField, SelectField, PasswordField } from "../../components/ui/Field";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
+
+const CONFIRM_BASE = {
+  showCancelButton: true,
+  cancelButtonText: "Cancel",
+  confirmButtonColor: "#e11d48",
+  cancelButtonColor: "#565651",
+  reverseButtons: true,
+};
 
 export default function Users() {
   const { users, roles, fetchUsers, fetchRoles, createUser, updateUser, deleteUser, loading } = useAdminStore();
@@ -22,6 +35,7 @@ export default function Users() {
 
   useEffect(() => {
     fetchRoles();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -30,6 +44,7 @@ export default function Users() {
       limit: itemsPerPage,
       search: searchTerm || undefined,
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, searchTerm]);
 
   useEffect(() => {
@@ -59,201 +74,230 @@ export default function Users() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const isEdit = Boolean(selectedUser);
     try {
-      if (selectedUser) {
+      if (isEdit) {
         await updateUser(selectedUser.id, formData);
-        Swal.fire({
-          icon: 'success',
-          title: 'Updated!',
-          text: 'User data has been updated successfully.',
-          timer: 2000,
-          showConfirmButton: false,
-        });
       } else {
         await createUser(formData);
-        Swal.fire({
-          icon: 'success',
-          title: 'Created!',
-          text: 'New user has been created successfully.',
-          timer: 2000,
-          showConfirmButton: false,
-        });
       }
-      await fetchUsers();
+      // A new user belongs on the first page; an edit keeps the current one.
+      const nextPage = isEdit ? currentPage : 1;
+      await fetchUsers({
+        page: nextPage,
+        limit: itemsPerPage,
+        search: searchTerm || undefined,
+      });
+      if (nextPage !== currentPage) setCurrentPage(nextPage);
       setIsModalOpen(false);
+      Swal.fire({
+        icon: "success",
+        title: selectedUser ? "Changes saved" : "User created",
+        timer: 1800,
+        showConfirmButton: false,
+      });
     } catch (err) {
       Swal.fire({
-        icon: 'error',
-        title: 'Error!',
-        text: err.response?.data?.message || 'Failed to save user data.',
+        icon: "error",
+        title: "Something went wrong",
+        text: err.response?.data?.message || "Failed to save user data.",
       });
     }
   };
 
   const handleDelete = async (id) => {
     const result = await Swal.fire({
-      title: 'Are you sure?',
-      text: "You won't be able to revert this!",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
-      confirmButtonText: 'Yes, delete it!'
+      ...CONFIRM_BASE,
+      title: "Delete this user?",
+      text: "This action cannot be undone.",
+      icon: "warning",
+      confirmButtonText: "Delete",
     });
 
-    if (result.isConfirmed) {
-      try {
-        await deleteUser(id);
-        Swal.fire(
-          'Deleted!',
-          'User has been deleted.',
-          'success'
-        );
-        fetchUsers();
-      } catch (err) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Failed!',
-          text: err.response?.data?.message || 'Failed to delete user.',
-        });
+    if (!result.isConfirmed) return;
+
+    try {
+      await deleteUser(id);
+      const params = {
+        limit: itemsPerPage,
+        search: searchTerm || undefined,
+      };
+      await fetchUsers({ ...params, page: currentPage });
+      // If the last row of the final page was removed, step back a page.
+      const remaining = useAdminStore.getState().users.total;
+      const lastPage = Math.max(1, Math.ceil(remaining / itemsPerPage));
+      if (currentPage > lastPage) {
+        setCurrentPage(lastPage);
+        await fetchUsers({ ...params, page: lastPage });
       }
+      Swal.fire({
+        icon: "success",
+        title: "User deleted",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Delete failed",
+        text: err.response?.data?.message || "Failed to delete user.",
+      });
     }
   };
 
   return (
     <Wrapper>
       <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <h3 className="text-xl font-bold">Manage Users</h3>
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:w-64">
-            <input
-              type="text"
-              placeholder="Search username..."
-              className="w-full px-4 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            {searchTerm && (
-                <button 
-                    onClick={handleClearSearch}
-                    className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
-                >
-                    ×
-                </button>
-            )}
-          </div>
-          <Button onClick={() => openModal()}>+ Add User</Button>
-        </div>
-      </div>
+        <PageHeader
+          title="Employees"
+          description="Manage accounts, roles, and access."
+        >
+          <SearchInput
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={handleClearSearch}
+            placeholder="Search by username"
+            className="w-full sm:w-64"
+          />
+          <Button onClick={() => openModal()}>Add user</Button>
+        </PageHeader>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-100 uppercase font-bold text-gray-500 text-xs">
-            <tr>
-              <th className="py-4 px-6">Username</th>
-              <th className="py-4 px-6">Email</th>
-              <th className="py-4 px-6">Role</th>
-              <th className="py-4 px-6">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50 text-sm">
+        <TableWrapper>
+          <THead>
+            <TH>Username</TH>
+            <TH>Email</TH>
+            <TH>Role</TH>
+            <TH className="text-right">Actions</TH>
+          </THead>
+          <TBody>
             {users.items.length > 0 ? (
               users.items.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50 hover:bg-opacity-50 transition-colors">
-                  <td className="py-4 px-6 font-medium text-gray-900">{user.username}</td>
-                  <td className="py-4 px-6 text-gray-600">{user.email}</td>
-                  <td className="py-4 px-6">
-                    <span className="bg-blue-50 text-blue-600 text-xs font-bold px-2 py-1 rounded-md">
-                      {user.role?.name || "No Role"}
-                    </span>
-                  </td>
-                  <td className="py-4 px-6 space-x-2">
-                    <button onClick={() => openModal(user)} className="text-blue-600 hover:text-blue-800 font-semibold">
-                      Edit
-                    </button>
-                    <button onClick={() => handleDelete(user.id)} className="text-red-600 hover:text-red-800 font-semibold">
-                      Delete
-                    </button>
-                  </td>
-                </tr>
+                <TR key={user.id}>
+                  <TD className="font-medium text-ink-900">{user.username}</TD>
+                  <TD>{user.email}</TD>
+                  <TD>
+                    <Badge tone="brand">{user.role?.name || "No role"}</Badge>
+                  </TD>
+                  <TD>
+                    <div className="flex justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openModal(user)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(user.id)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </TD>
+                </TR>
               ))
             ) : (
-                <tr>
-                    <td colSpan="4" className="py-12 text-center text-gray-400 italic">
-                        {loading ? "Loading users..." : "No users found."}
-                    </td>
-                </tr>
+              <EmptyRow colSpan={4}>
+                {loading ? "Loading users…" : "No users match your search."}
+              </EmptyRow>
             )}
-          </tbody>
-        </table>
+          </TBody>
+        </TableWrapper>
+
         <Pagination
           currentPage={currentPage}
           totalItems={users.total}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
         />
-      </div>
 
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={selectedUser ? "Edit User" : "Add New User"}
-      >
-        <form onSubmit={handleSubmit} className="space-y-5 text-left">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Username</label>
-            <input
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title={selectedUser ? "Edit user" : "Add user"}
+          description={
+            selectedUser
+              ? "Update account details and access level."
+              : "Create a new account for a team member."
+          }
+        >
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <TextField
+              id="username"
+              name="username"
+              label="Username"
               required
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
               value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, username: e.target.value })
+              }
             />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Email</label>
-            <input
-              required
+
+            <TextField
+              id="email"
+              name="email"
+              label="Email"
               type="email"
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">
-              Password {selectedUser && "(optional)"}
-            </label>
-            <input
-              required={!selectedUser}
-              type="password"
-              placeholder={selectedUser ? "Leave blank to keep current" : "Enter password"}
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm"
-              value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1 pb-2">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Role</label>
-            <select
               required
-              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium text-gray-700"
+              value={formData.email}
+              onChange={(e) =>
+                setFormData({ ...formData, email: e.target.value })
+              }
+            />
+
+            <PasswordField
+              id="password"
+              name="password"
+              label={selectedUser ? "New password (optional)" : "Password"}
+              hint={
+                selectedUser
+                  ? "Leave blank to keep the current password."
+                  : undefined
+              }
+              required={!selectedUser}
+              placeholder={
+                selectedUser ? "Leave blank to keep current" : "Enter password"
+              }
+              value={formData.password}
+              onChange={(e) =>
+                setFormData({ ...formData, password: e.target.value })
+              }
+            />
+
+            <SelectField
+              id="role"
+              name="role_id"
+              label="Role"
+              required
               value={formData.role_id}
-              onChange={(e) => setFormData({ ...formData, role_id: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, role_id: e.target.value })
+              }
             >
-              <option value="">Select Role</option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.id}>{r.name}</option>
+              <option value="">Select role</option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
               ))}
-            </select>
-          </div>
-          <div className="flex gap-3 pt-2">
-            <Button type="submit" disabled={loading} className="flex-1">
-              {selectedUser ? "Save Changes" : "Create User"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+            </SelectField>
+
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onClick={() => setIsModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" loading={loading} className="flex-1">
+                {selectedUser ? "Save changes" : "Create user"}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </Wrapper>
   );
