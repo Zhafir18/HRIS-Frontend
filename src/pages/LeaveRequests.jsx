@@ -5,22 +5,20 @@ import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 import Pagination from "../components/ui/Pagination";
 import Swal from "sweetalert2";
+import LeaveBalanceCard from "../components/leaves/LeaveBalanceCard";
+import LeavePreview from "../components/leaves/LeavePreview";
+import { LEAVE_TYPES, formatDate } from "../components/leaves/leaveFormat";
+import { errorMessage } from "../store/TaskStore";
 import PageHeader from "../components/ui/PageHeader";
 import Badge, { StatusBadge } from "../components/ui/Badge";
 import { TextField, SelectField, TextareaField } from "../components/ui/Field";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../components/ui/Table";
 
-const LEAVE_TYPES = {
-  ANNUAL: "Annual leave",
-  SICK: "Sick leave",
-  UNPAID: "Unpaid leave",
-  OTHER: "Other",
-};
-
 export default function LeaveRequests() {
-  const { myLeaves, fetchMyLeaves, applyLeave, deleteLeave, loading } =
+  const { myLeaves, balance, fetchBalance, fetchMyLeaves, applyLeave, deleteLeave, loading } =
     useLeaveStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
@@ -31,22 +29,28 @@ export default function LeaveRequests() {
     reason: "",
   });
 
+  const reload = () => {
+    fetchMyLeaves(currentPage, itemsPerPage).catch(() => {});
+    fetchBalance().catch(() => {}); // the card stays hidden without a balance
+  };
+
   useEffect(() => {
-    fetchMyLeaves(currentPage, itemsPerPage);
+    reload();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
     try {
       await applyLeave(formData);
       setIsModalOpen(false);
-      fetchMyLeaves(currentPage, itemsPerPage);
+      reload();
       setFormData({ start_date: "", end_date: "", type: "ANNUAL", reason: "" });
       Swal.fire({
         icon: "success",
         title: "Request submitted",
-        text: "Your manager will review it shortly.",
+        text: "It has been sent for approval.",
         timer: 2000,
         showConfirmButton: false,
       });
@@ -54,8 +58,10 @@ export default function LeaveRequests() {
       Swal.fire({
         icon: "error",
         title: "Could not submit request",
-        text: err.response?.data?.message || "Please try again.",
+        text: errorMessage(err),
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -76,7 +82,7 @@ export default function LeaveRequests() {
 
     try {
       await deleteLeave(id);
-      fetchMyLeaves(currentPage, itemsPerPage);
+      reload();
       Swal.fire({
         icon: "success",
         title: "Request cancelled",
@@ -87,17 +93,10 @@ export default function LeaveRequests() {
       Swal.fire({
         icon: "error",
         title: "Could not cancel",
-        text: err.response?.data?.message || "Please try again.",
+        text: errorMessage(err),
       });
     }
   };
-
-  const formatDate = (value) =>
-    new Date(value).toLocaleDateString("id-ID", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
 
   return (
     <Wrapper>
@@ -109,10 +108,13 @@ export default function LeaveRequests() {
           <Button onClick={() => setIsModalOpen(true)}>Request leave</Button>
         </PageHeader>
 
+        <LeaveBalanceCard balance={balance} />
+
         <TableWrapper>
           <THead>
             <TH>Type</TH>
             <TH>Dates</TH>
+            <TH>Working days</TH>
             <TH>Reason</TH>
             <TH>Status</TH>
             <TH className="text-right">Actions</TH>
@@ -129,6 +131,7 @@ export default function LeaveRequests() {
                   <TD className="whitespace-nowrap">
                     {formatDate(leave.start_date)} – {formatDate(leave.end_date)}
                   </TD>
+                  <TD className="tabular-nums">{leave.work_days ?? "—"}</TD>
                   <TD className="max-w-xs truncate" title={leave.reason}>
                     {leave.reason}
                   </TD>
@@ -153,7 +156,7 @@ export default function LeaveRequests() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={5}>
+              <EmptyRow colSpan={6}>
                 {loading ? "Loading…" : "You have no leave requests yet."}
               </EmptyRow>
             )}
@@ -210,6 +213,12 @@ export default function LeaveRequests() {
               <option value="OTHER">Other</option>
             </SelectField>
 
+            <LeavePreview
+              start={formData.start_date}
+              end={formData.end_date}
+              type={formData.type}
+            />
+
             <TextareaField
               id="reason"
               label="Reason"
@@ -230,7 +239,7 @@ export default function LeaveRequests() {
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={loading} className="flex-1">
+              <Button type="submit" loading={isSaving} className="flex-1">
                 Submit request
               </Button>
             </div>

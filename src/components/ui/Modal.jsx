@@ -21,7 +21,7 @@ export default function Modal({ isOpen, onClose, title, description, children, m
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={typeof title === "string" ? title : undefined}

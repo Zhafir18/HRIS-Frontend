@@ -1,30 +1,31 @@
 import { create } from "zustand";
 import api from "../api/axios";
 
+const EMPTY_PAGE = { items: [], total: 0, totalPages: 1 };
+
+const toPage = (res) => ({
+  items: res.data.data || [],
+  total: res.data.meta?.total || 0,
+  totalPages: res.data.meta?.totalPages || 1,
+});
+
+// Only the newest request may fill a list; a slow older one is dropped.
+const latest = { review: 0, allowances: 0 };
+
 const useLeaveStore = create((set) => ({
-  myLeaves: {
-    items: [],
-    total: 0,
-    totalPages: 1,
-  },
-  adminLeaves: {
-    items: [],
-    total: 0,
-    totalPages: 1,
-  },
+  myLeaves: EMPTY_PAGE,
+  reviewLeaves: EMPTY_PAGE,
+  allowances: EMPTY_PAGE,
+  balance: null,
+  teamBalances: [],
+  holidays: [],
   loading: false,
 
   fetchMyLeaves: async (page = 1, limit = 10) => {
     set({ loading: true });
     try {
       const res = await api.get("/leave-requests/my", { params: { page, limit } });
-      set({ 
-        myLeaves: {
-          items: res.data.data || [],
-          total: res.data.meta?.total || 0,
-          totalPages: res.data.meta?.totalPages || 1
-        }
-      });
+      set({ myLeaves: toPage(res) });
     } finally {
       set({ loading: false });
     }
@@ -39,20 +40,69 @@ const useLeaveStore = create((set) => ({
     await api.delete(`/leave-requests/${id}`);
   },
 
-  fetchAdminLeaves: async (page = 1, limit = 10, status = null) => {
+  fetchBalance: async () => {
+    const res = await api.get("/leave-requests/balance");
+    set({ balance: res.data.data });
+  },
+
+  // scope: "admin" (everyone) or "team" (the department of the signed-in head)
+  fetchReviewLeaves: async (scope, page = 1, limit = 10, status = null) => {
+    const request = ++latest.review;
     set({ loading: true });
     try {
-      const res = await api.get("/leave-requests/admin", { params: { page, limit, status } });
-      set({ 
-        adminLeaves: {
-          items: res.data.data || [],
-          total: res.data.meta?.total || 0,
-          totalPages: res.data.meta?.totalPages || 1
-        }
-      });
+      const res = await api.get(`/leave-requests/${scope}`, { params: { page, limit, status } });
+      if (request === latest.review) set({ reviewLeaves: toPage(res) });
     } finally {
       set({ loading: false });
     }
+  },
+
+  clearReviewLeaves: () => {
+    latest.review += 1;
+    set({ reviewLeaves: EMPTY_PAGE });
+  },
+
+  fetchTeamBalances: async () => {
+    set({ loading: true });
+    try {
+      const res = await api.get("/leave-requests/team/balances");
+      set({ teamBalances: res.data.data || [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  fetchAllowances: async (params) => {
+    const request = ++latest.allowances;
+    set({ loading: true });
+    try {
+      const res = await api.get("/leave-allowances", { params });
+      if (request === latest.allowances) set({ allowances: toPage(res) });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  updateAllowance: async (userId, data) => {
+    await api.put(`/leave-allowances/${userId}`, data);
+  },
+
+  fetchHolidays: async () => {
+    set({ loading: true });
+    try {
+      const res = await api.get("/holidays");
+      set({ holidays: res.data.data || [] });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  saveHoliday: async (id, data) => {
+    await (id ? api.put(`/holidays/${id}`, data) : api.post("/holidays", data));
+  },
+
+  deleteHoliday: async (id) => {
+    await api.delete(`/holidays/${id}`);
   },
 
   updateLeaveStatus: async (id, status, admin_notes = "") => {

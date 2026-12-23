@@ -12,6 +12,8 @@ import Departments from "./pages/admin/Departments";
 import Offices from "./pages/admin/Offices";
 import LeaveRequests from "./pages/LeaveRequests";
 import Tasks from "./pages/Tasks";
+import TeamLeaves from "./pages/TeamLeaves";
+import Holidays from "./pages/admin/Holidays";
 import ManageLeaves from "./pages/admin/ManageLeaves";
 import Salary from "./pages/Salary";
 import ManageSalary from "./pages/admin/ManageSalary";
@@ -38,6 +40,7 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leave-requests" element={<LeaveRequests />} />
+        <Route path="/team-leaves" element={<TeamLeaves />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/salary" element={<Salary />} />
 
@@ -48,6 +51,7 @@ function App() {
           <Route path="/admin/departments" element={<Departments />} />
           <Route path="/admin/offices" element={<Offices />} />
           <Route path="/admin/leaves" element={<ManageLeaves />} />
+          <Route path="/admin/holidays" element={<Holidays />} />
           <Route path="/admin/salary" element={<ManageSalary />} />
         </Route>
         <Route path="/admin" element={<Navigate to="/admin/attendance" replace />} />
