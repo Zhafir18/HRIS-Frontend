@@ -1,16 +1,16 @@
 import Pagination from "../../components/ui/Pagination";
 import Modal from "../../components/ui/Modal";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import Tabs from "../../components/ui/Tabs";
 import AttendanceRecap from "../../components/attendance/AttendanceRecap";
+import AttendanceDetail from "../../components/attendance/AttendanceDetail";
+import { formatTime, photoSrc } from "../../components/attendance/attendanceFormat";
 import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
-import { resolveAssetUrl } from "../../api/config";
-import LocationMap from "../../components/ui/LocationMap";
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
@@ -21,7 +21,7 @@ const TABS = [
 ];
 
 function AttendanceLogs() {
-  const { allAttendance, fetchAllAttendance, users, fetchUsers, loading } =
+  const { allAttendance, attendanceError, fetchAllAttendance, userOptions, fetchUserOptions, loading } =
     useAdminStore();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserId, setSelectedUserId] = useState("");
@@ -29,14 +29,12 @@ function AttendanceLogs() {
   const [selectedStatus, setSelectedStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
-  const [selectedPhoto, setSelectedPhoto] = useState(null);
-  const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
-  const [selectedAttendance, setSelectedAttendance] = useState(null);
+  const [selected, setSelected] = useState(null);
+  const closeDetail = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
-    fetchUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    fetchUserOptions().catch(() => {}); // the search box still finds everyone
+  }, [fetchUserOptions]);
 
   useEffect(() => {
     const params = {
@@ -63,25 +61,6 @@ function AttendanceLogs() {
     setCurrentPage(1);
   };
 
-  const formatImageSrc = (src) => {
-    if (!src) return "";
-
-    if (src.startsWith("data:image")) return src;
-
-    if (src.startsWith("http") || src.startsWith("//")) return src;
-
-    // Backend serves photos outside the /api prefix, so use the backend origin.
-    if (src.startsWith("/")) return resolveAssetUrl(src);
-
-    return `data:image/jpeg;base64,${src}`;
-  };
-
-  const handleViewPhoto = (attendance) => {
-    setSelectedPhoto(formatImageSrc(attendance.face_recognition));
-    setSelectedAttendance(attendance);
-    setIsPhotoModalOpen(true);
-  };
-
   const hasFilters =
     searchTerm || selectedUserId || selectedDate || selectedStatus;
 
@@ -103,7 +82,7 @@ function AttendanceLogs() {
           aria-label="Filter by user"
         >
           <option value="">All users</option>
-          {users.items.map((u) => (
+          {userOptions.map((u) => (
             <option key={u.id} value={u.id}>
               {u.username}
             </option>
@@ -147,7 +126,7 @@ function AttendanceLogs() {
           <TH>Check in</TH>
           <TH>Check out</TH>
           <TH>Status</TH>
-          <TH className="text-right">Photo</TH>
+          <TH className="text-right">Details</TH>
         </THead>
         <TBody>
           {allAttendance.items.length > 0 ? (
@@ -165,47 +144,42 @@ function AttendanceLogs() {
                   {new Date(att.log_in_time).toLocaleDateString("id-ID")}
                 </TD>
                 <TD className="tabular-nums">
-                  {new Date(att.log_in_time).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatTime(att.log_in_time)}
                 </TD>
                 <TD className="tabular-nums">
-                  {att.log_out_time
-                    ? new Date(att.log_out_time).toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "—"}
+                  {formatTime(att.log_out_time)}
                 </TD>
                 <TD>
                   <StatusBadge status={att.status} />
                 </TD>
                 <TD>
-                  <div className="flex justify-end">
-                    {att.face_recognition ? (
-                      <button
-                        type="button"
-                        onClick={() => handleViewPhoto(att)}
-                        className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-ink-200 transition-shadow hover:ring-2 hover:ring-brand-400"
-                        aria-label="View attendance photo"
-                      >
-                        <img
-                          src={formatImageSrc(att.face_recognition)}
-                          alt={`Check-in photo of ${att.user?.username || "employee"}`}
-                          className="h-full w-full object-cover"
-                        />
-                      </button>
-                    ) : (
-                      <span className="text-xs text-ink-400">None</span>
+                  <div className="flex items-center justify-end gap-2">
+                    {att.face_recognition && (
+                      <img
+                        src={photoSrc(att.face_recognition)}
+                        alt=""
+                        className="h-8 w-8 rounded-full object-cover ring-1 ring-ink-200"
+                      />
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setSelected(att)}
+                      aria-label={`View attendance of ${att.user?.username || "employee"}`}
+                      className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                    >
+                      View
+                    </button>
                   </div>
                 </TD>
               </TR>
             ))
           ) : (
             <EmptyRow colSpan={6} loading={loading}>
-              No attendance records match these filters.
+              {attendanceError
+                ? `Could not load the attendance logs: ${attendanceError}`
+                : hasFilters
+                  ? "No attendance records match these filters."
+                  : "No attendance records yet."}
             </EmptyRow>
           )}
         </TBody>
@@ -219,26 +193,13 @@ function AttendanceLogs() {
       />
 
       <Modal
-        isOpen={isPhotoModalOpen}
-        onClose={() => setIsPhotoModalOpen(false)}
-        title="Attendance photo"
-        description="Captured by the employee's camera at check-in."
-        maxWidth="max-w-lg"
+        isOpen={Boolean(selected)}
+        onClose={closeDetail}
+        title={selected?.user?.username ? `Attendance of ${selected.user.username}` : "Attendance"}
+        description={selected ? new Date(selected.log_in_time).toLocaleDateString("id-ID", { dateStyle: "full" }) : ""}
+        maxWidth="max-w-3xl"
       >
-        {selectedPhoto && (
-          <img
-            src={selectedPhoto}
-            alt="Attendance evidence"
-            className="w-full rounded-lg border border-ink-200"
-          />
-        )}
-        <LocationMap
-          heading="Attendance location"
-          title="Attendance location map"
-          latitude={selectedAttendance?.latitude}
-          longitude={selectedAttendance?.longitude}
-          className="mt-4"
-        />
+        {selected && <AttendanceDetail record={selected} />}
       </Modal>
     </div>
   );

@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import api from "../api/axios";
+import { errorMessage } from "./TaskStore";
+
+// Only the newest request may fill the attendance log; a slow older one is dropped.
+let latestAttendance = 0;
 
 const useAdminStore = create((set) => ({
   users: {
@@ -7,12 +11,14 @@ const useAdminStore = create((set) => ({
     total: 0,
     totalPages: 1,
   },
+  userOptions: [], // every active user, for pickers
   roles: [],
   allAttendance: {
     items: [],
     total: 0,
     totalPages: 1,
   },
+  attendanceError: "",
   departments: [],
   offices: [],
   loading: false,
@@ -33,6 +39,11 @@ const useAdminStore = create((set) => ({
     } finally {
       set({ loading: false });
     }
+  },
+
+  fetchUserOptions: async () => {
+    const res = await api.get("/users/options");
+    set({ userOptions: res.data.data || [] });
   },
 
   createUser: async (userData) => {
@@ -126,9 +137,11 @@ const useAdminStore = create((set) => ({
   },
 
   fetchAllAttendance: async (params = {}) => {
-    set({ loading: true });
+    const request = ++latestAttendance;
+    set({ loading: true, attendanceError: "" });
     try {
       const res = await api.get("/attendance/all", { params });
+      if (request !== latestAttendance) return;
       set({
         allAttendance: {
           items: res.data.data || [],
@@ -136,8 +149,14 @@ const useAdminStore = create((set) => ({
           totalPages: Math.max(res.data.meta?.totalPages || 0, 1),
         },
       });
+    } catch (err) {
+      if (request !== latestAttendance) return;
+      set({
+        allAttendance: { items: [], total: 0, totalPages: 1 },
+        attendanceError: errorMessage(err),
+      });
     } finally {
-      set({ loading: false });
+      if (request === latestAttendance) set({ loading: false });
     }
   },
 }));

@@ -19,6 +19,7 @@ import ManageLeaves from "./pages/admin/ManageLeaves";
 import Salary from "./pages/Salary";
 import ManageSalary from "./pages/admin/ManageSalary";
 import ChatWidget from "./components/ChatWidget";
+import NotificationToasts from "./components/ui/NotificationToasts";
 import useUserStore from "./store/UserStore";
 import { useEffect } from "react";
 
@@ -60,6 +61,7 @@ function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <NotificationToasts />
       {/* A new account must not see the previous one's conversation. */}
       <ChatWidget key={userId ?? "guest"} />
     </BrowserRouter>

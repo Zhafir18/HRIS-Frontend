@@ -4,9 +4,6 @@ import Swal from "sweetalert2";
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([type="file"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-// Notification toasts are SweetAlert popups too, but they do not own the keyboard.
-const dialogOpen = () => Swal.isVisible() && !Swal.getPopup().classList.contains("swal2-toast");
-
 /**
  * SidePanel — dialog that slides in from the right, over the page.
  * Focus moves in on open, stays inside, and goes back to the opener on close.
@@ -31,12 +28,12 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
 
   // A focused control that gets disabled or removed drops focus on the body.
   useEffect(() => {
-    if (document.activeElement === document.body && !dialogOpen()) panelRef.current.focus();
+    if (document.activeElement === document.body && !Swal.isVisible()) panelRef.current.focus();
   });
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (dialogOpen() || e.isComposing) return;
+      if (Swal.isVisible() || e.isComposing) return;
       if (e.key === "Escape") {
         onClose();
         return;

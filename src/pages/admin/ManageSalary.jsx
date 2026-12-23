@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import useSalaryStore from "../../store/SalaryStore";
 import useAdminStore from "../../store/AdminStore";
+import { errorMessage } from "../../store/TaskStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
@@ -33,7 +34,7 @@ const formatCurrency = (amount) =>
 
 export default function ManageSalary() {
   const { salaries, fetchSalaries, createSalary, updateSalaryStatus, deleteSalary, loading } = useSalaryStore();
-  const { users, fetchUsers } = useAdminStore();
+  const { userOptions, fetchUserOptions } = useAdminStore();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -41,9 +42,14 @@ export default function ManageSalary() {
 
   useEffect(() => {
     fetchSalaries(currentPage, itemsPerPage);
-    fetchUsers({ limit: 100 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
+
+  useEffect(() => {
+    fetchUserOptions().catch((err) =>
+      Swal.fire({ icon: "error", title: "Could not load employees", text: errorMessage(err) }),
+    );
+  }, [fetchUserOptions]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -217,7 +223,7 @@ export default function ManageSalary() {
               }
             >
               <option value="">Select employee</option>
-              {users.items.map((u) => (
+              {userOptions.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.username} ({u.email})
                 </option>
