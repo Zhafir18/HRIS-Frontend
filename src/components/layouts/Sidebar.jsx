@@ -29,7 +29,10 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  const groups = NAV_GROUPS.filter((group) => !group.adminOnly || isAdmin);
+  const groups = NAV_GROUPS.filter((group) => !group.adminOnly || isAdmin).map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.headOnly || user?.is_head),
+  }));
 
   return (
     <>
