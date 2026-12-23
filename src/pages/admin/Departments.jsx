@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
@@ -13,28 +13,37 @@ export default function Departments() {
   const [selectedDept, setSelectedDept] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
   const [members, setMembers] = useState([]);
+  const modalRequest = useRef(0);
 
   useEffect(() => {
     fetchDepartments();
   }, []);
 
   const openModal = async (dept = null) => {
+    const request = ++modalRequest.current;
     setMembers([]);
     setSelectedDept(dept);
     setFormData({ name: dept?.name || "", description: dept?.description || "" });
     if (dept) {
       try {
         const res = await api.get(`/departments/${dept.id}/members`);
+        if (request !== modalRequest.current) return;
         const list = res.data.data || [];
         setMembers(list);
         const headId = list.some((m) => m.id === dept.head_id) ? dept.head_id : "";
         setFormData((prev) => ({ ...prev, head_id: headId }));
       } catch {
+        if (request !== modalRequest.current) return;
         Swal.fire("Error", "Failed to load department members", "error");
         return;
       }
     }
     setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    modalRequest.current++;
+    setIsModalOpen(false);
   };
 
   const handleSubmit = async (e) => {
@@ -48,9 +57,9 @@ export default function Departments() {
         Swal.fire("Success", "Department created", "success");
       }
       fetchDepartments();
-      setIsModalOpen(false);
+      closeModal();
     } catch (err) {
-      Swal.fire("Error", "Failed to save department", "error");
+      Swal.fire("Error", err.response?.data?.message || "Failed to save department", "error");
     }
   };
 
@@ -112,7 +121,7 @@ export default function Departments() {
         </table>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={selectedDept ? "Edit Department" : "Add Department"}>
+      <Modal isOpen={isModalOpen} onClose={closeModal} title={selectedDept ? "Edit Department" : "Add Department"}>
         <form onSubmit={handleSubmit} className="space-y-6 pt-4 text-left">
           <div>
             <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Department Name</label>
