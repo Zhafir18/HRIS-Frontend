@@ -13,6 +13,14 @@ export const errorMessage = (err) => {
   return Array.isArray(message) ? message.join(", ") : message || "Something went wrong";
 };
 
+// Due dates are plain YYYY-MM-DD; the time keeps them on the same local day.
+export const formatDate = (value) =>
+  new Date(`${value}T00:00:00`).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
 const emptyBoard = { department: null, isHead: false, members: [], tasks: [] };
 
 // Only the latest board request may write its result.

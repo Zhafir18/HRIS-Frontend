@@ -3,6 +3,14 @@ import Modal from "../../components/ui/Modal";
 import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Wrapper from "../../components/layouts/Wrapper";
+import PageHeader from "../../components/ui/PageHeader";
+import SearchInput from "../../components/ui/SearchInput";
+import { StatusBadge } from "../../components/ui/Badge";
+import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
+import { resolveAssetUrl } from "../../api/config";
+
+const selectClass =
+  "h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 export default function Attendance() {
   const { allAttendance, fetchAllAttendance, users, fetchUsers, loading } =
@@ -12,12 +20,14 @@ export default function Attendance() {
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [selectedAttendance, setSelectedAttendance] = useState(null);
 
   useEffect(() => {
     fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -30,6 +40,7 @@ export default function Attendance() {
       search: searchTerm || undefined,
     };
     fetchAllAttendance(params);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, searchTerm, selectedUserId, selectedDate, selectedStatus]);
 
   useEffect(() => {
@@ -47,34 +58,49 @@ export default function Attendance() {
   const formatImageSrc = (src) => {
     if (!src) return "";
 
-    if (src.startsWith("http")) return src;
-
-    if (src.startsWith("/")) {
-      return `${import.meta.env.VITE_API_URL || "http://localhost:7000"}${src}`;
-    }
-
     if (src.startsWith("data:image")) return src;
+
+    if (src.startsWith("http") || src.startsWith("//")) return src;
+
+    // Backend serves photos outside the /api prefix, so use the backend origin.
+    if (src.startsWith("/")) return resolveAssetUrl(src);
 
     return `data:image/jpeg;base64,${src}`;
   };
 
-  const handleViewPhoto = (photo) => {
-    setSelectedPhoto(formatImageSrc(photo));
+  const handleViewPhoto = (attendance) => {
+    setSelectedPhoto(formatImageSrc(attendance.face_recognition));
+    setSelectedAttendance(attendance);
     setIsPhotoModalOpen(true);
   };
+
+  const hasFilters =
+    searchTerm || selectedUserId || selectedDate || selectedStatus;
 
   return (
     <Wrapper>
       <div className="space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <h3 className="text-xl font-bold">Attendance Logs</h3>
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <PageHeader
+          title="Attendance logs"
+          description="Every check-in and check-out, with photos."
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={() => setSearchTerm("")}
+            placeholder="Search employee"
+            className="w-full sm:w-56"
+          />
+
           <select
-            className="flex-1 md:w-40 px-3 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium text-gray-700"
+            className={selectClass}
             value={selectedUserId}
             onChange={(e) => setSelectedUserId(e.target.value)}
+            aria-label="Filter by user"
           >
-            <option value="">All Users</option>
+            <option value="">All users</option>
             {users.items.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.username}
@@ -83,137 +109,152 @@ export default function Attendance() {
           </select>
 
           <select
-            className="flex-1 md:w-40 px-3 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium text-gray-700"
+            className={selectClass}
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
+            aria-label="Filter by status"
           >
-            <option value="">All Status</option>
+            <option value="">All statuses</option>
             <option value="Normal">Normal</option>
             <option value="Late">Late</option>
           </select>
 
           <input
             type="date"
-            className="flex-1 md:w-40 px-3 py-2 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium text-gray-700"
+            className={selectClass}
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
+            aria-label="Filter by date"
           />
 
-          {(searchTerm || selectedUserId || selectedDate || selectedStatus) && (
+          {hasFilters && (
             <button
+              type="button"
               onClick={handleClearFilters}
-              className="text-sm font-bold text-red-500 hover:text-red-700 px-2 transition-colors"
+              className="text-sm font-medium text-ink-500 underline-offset-2 transition-colors hover:text-ink-800 hover:underline"
             >
-              Clear
+              Reset filters
             </button>
           )}
         </div>
-      </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-100 uppercase font-bold text-gray-500 text-xs">
-            <tr>
-              <th className="py-4 px-6 font-bold text-center">Photo</th>
-              <th className="py-4 px-6 font-bold">User</th>
-              <th className="py-4 px-6 font-bold">Date</th>
-              <th className="py-4 px-6 font-bold">Check In</th>
-              <th className="py-4 px-6 font-bold">Check Out</th>
-              <th className="py-4 px-6 font-bold text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-50 text-sm">
+        <TableWrapper>
+          <THead>
+            <TH>Employee</TH>
+            <TH>Date</TH>
+            <TH>Check in</TH>
+            <TH>Check out</TH>
+            <TH>Status</TH>
+            <TH className="text-right">Photo</TH>
+          </THead>
+          <TBody>
             {allAttendance.items.length > 0 ? (
               allAttendance.items.map((att) => (
-                <tr key={att.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="py-4 px-6 flex justify-center">
-                    {att.face_recognition ? (
-                      <button
-                        onClick={() => handleViewPhoto(att.face_recognition)}
-                        className="w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden hover:ring-2 hover:ring-blue-400 transition-all"
-                      >
-                        <img
-                          src={formatImageSrc(att.face_recognition)}
-                          alt="Recognition"
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-300">
-                        <span className="text-xs">No img</span>
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-4 px-6">
-                    <div className="font-medium text-gray-900">
+                <TR key={att.id}>
+                  <TD>
+                    <div className="font-medium text-ink-900">
                       {att.user?.username}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-ink-500">
                       {att.user?.email}
                     </div>
-                  </td>
-                  <td className="py-4 px-6 text-gray-600">
+                  </TD>
+                  <TD className="whitespace-nowrap">
                     {new Date(att.log_in_time).toLocaleDateString("id-ID")}
-                  </td>
-                  <td className="py-4 px-6 tabular-nums text-xs">
-                    {new Date(att.log_in_time).toLocaleTimeString("id-ID")}
-                  </td>
-                  <td className="py-4 px-6 tabular-nums text-xs">
+                  </TD>
+                  <TD className="tabular-nums">
+                    {new Date(att.log_in_time).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </TD>
+                  <TD className="tabular-nums">
                     {att.log_out_time
-                      ? new Date(att.log_out_time).toLocaleTimeString()
-                      : "-"}
-                  </td>
-                  <td className="py-4 px-6 text-center">
-                    <span
-                      className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${
-                        att.status === "Late"
-                          ? "bg-red-500 text-white"
-                          : "bg-green-500 text-white"
-                      }`}
-                    >
-                      {att.status}
-                    </span>
-                  </td>
-                </tr>
+                      ? new Date(att.log_out_time).toLocaleTimeString("id-ID", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "—"}
+                  </TD>
+                  <TD>
+                    <StatusBadge status={att.status} />
+                  </TD>
+                  <TD>
+                    <div className="flex justify-end">
+                      {att.face_recognition ? (
+                        <button
+                          type="button"
+                          onClick={() => handleViewPhoto(att)}
+                          className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-ink-200 transition-shadow hover:ring-2 hover:ring-brand-400"
+                          aria-label="View attendance photo"
+                        >
+                          <img
+                            src={formatImageSrc(att.face_recognition)}
+                            alt={`Check-in photo of ${att.user?.username || "employee"}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-ink-400">None</span>
+                      )}
+                    </div>
+                  </TD>
+                </TR>
               ))
             ) : (
-              <tr>
-                <td
-                  colSpan="6"
-                  className="py-12 text-center text-gray-400 italic"
-                >
-                  {loading ? "Loading logs..." : "No attendance logs found."}
-                </td>
-              </tr>
+              <EmptyRow colSpan={6}>
+                {loading
+                  ? "Loading logs…"
+                  : "No attendance records match these filters."}
+              </EmptyRow>
             )}
-          </tbody>
-        </table>
+          </TBody>
+        </TableWrapper>
+
         <Pagination
           currentPage={currentPage}
           totalItems={allAttendance.total}
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
         />
-      </div>
 
-      <Modal
-        isOpen={isPhotoModalOpen}
-        onClose={() => setIsPhotoModalOpen(false)}
-        title="Attendance Evidence Photo"
-      >
-        <div className="flex flex-col items-center">
+        <Modal
+          isOpen={isPhotoModalOpen}
+          onClose={() => setIsPhotoModalOpen(false)}
+          title="Attendance photo"
+          description="Captured by the employee's camera at check-in."
+          maxWidth="max-w-lg"
+        >
           {selectedPhoto && (
             <img
               src={selectedPhoto}
-              className="w-full h-auto rounded-xl shadow-lg border border-gray-100"
-              alt="Attendance Evidence"
+              alt="Attendance evidence"
+              className="w-full rounded-lg border border-ink-200"
             />
           )}
-          <p className="mt-4 text-xs text-gray-400 italic">
-            This image is captured during check-in using the user's camera.
-          </p>
-        </div>
-      </Modal>
+          {selectedAttendance?.latitude != null && selectedAttendance?.longitude != null && (
+            <section className="mt-4 space-y-2">
+              <h3 className="text-sm font-semibold text-ink-900">Attendance location</h3>
+              <div className="overflow-hidden rounded-lg border border-ink-200">
+                <iframe
+                  title="Attendance location map"
+                  src={`https://www.openstreetmap.org/export/embed.html?marker=${selectedAttendance.latitude}%2C${selectedAttendance.longitude}&zoom=18`}
+                  className="h-64 w-full"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${selectedAttendance.latitude}&mlon=${selectedAttendance.longitude}#map=18/${selectedAttendance.latitude}/${selectedAttendance.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-brand-700 hover:underline"
+              >
+                Open in OpenStreetMap
+              </a>
+            </section>
+          )}
+        </Modal>
       </div>
     </Wrapper>
   );

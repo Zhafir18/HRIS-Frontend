@@ -3,6 +3,7 @@ import { DndContext, DragOverlay, MouseSensor, TouchSensor, useSensor, useSensor
 import Swal from "sweetalert2";
 import Wrapper from "../components/layouts/Wrapper";
 import Button from "../components/ui/Button";
+import PageHeader from "../components/ui/PageHeader";
 import TaskColumn from "../components/tasks/TaskColumn";
 import { TaskCardBody } from "../components/tasks/TaskCard";
 import TaskFormModal from "../components/tasks/TaskFormModal";
@@ -11,7 +12,8 @@ import useTaskStore, { STATUSES, errorMessage } from "../store/TaskStore";
 import useUserStore from "../store/UserStore";
 import api from "../api/axios";
 
-const select = "px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm";
+const selectClass =
+  "h-9 max-w-full rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 export default function Tasks() {
   const user = useUserStore((s) => s.user);
@@ -48,7 +50,9 @@ export default function Tasks() {
     if (!isAdmin) return;
     api.get("/departments")
       .then((res) => setDepartments(res.data.data || []))
-      .catch((err) => Swal.fire("Error", errorMessage(err), "error"));
+      .catch((err) =>
+        Swal.fire({ icon: "error", title: "Could not load departments", text: errorMessage(err) }),
+      );
   }, [isAdmin]);
 
   const canDrag = (task) =>
@@ -59,63 +63,65 @@ export default function Tasks() {
     const task = board.tasks.find((t) => t.id === active.id);
     if (!task || !over || over.id === task.status) return;
     if (!board.isHead && over.id === "done") {
-      Swal.fire("Not allowed", "Only the department head can mark a task done.", "info");
+      Swal.fire({
+        icon: "info",
+        title: "Not allowed",
+        text: "Only the department head can mark a task done.",
+      });
       return;
     }
     try {
       await moveTask(task.id, over.id);
     } catch (err) {
-      Swal.fire("Error", errorMessage(err), "error");
+      Swal.fire({ icon: "error", title: "Could not move task", text: errorMessage(err) });
     }
   };
 
   return (
     <Wrapper>
-      <div className="space-y-4">
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <h3 className="text-xl font-bold text-slate-800">
-            Tasks{board.department ? ` · ${board.department.name}` : ""}
-          </h3>
-          <div className="flex flex-wrap items-center gap-3">
-            {isAdmin && (
-              <select
-                className={select}
-                aria-label="Department"
-                value={departmentId}
-                onChange={(e) => {
-                  setDepartmentId(e.target.value);
-                  setAssigneeId("");
-                  setOpenId(null);
-                  setForm(null);
-                }}
-              >
-                <option value="">My department</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            )}
-            {board.department && (
-              <select className={select} aria-label="Member" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                <option value="">All members</option>
-                {board.members.map((m) => (
-                  <option key={m.id} value={m.id}>{m.username}</option>
-                ))}
-              </select>
-            )}
-            {board.isHead && <Button onClick={() => setForm({ task: null })}>+ New Task</Button>}
-          </div>
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          title="Tasks"
+          description={board.department ? `${board.department.name} department board.` : "Track your department's work."}
+        >
+          {isAdmin && (
+            <select
+              className={selectClass}
+              aria-label="Department"
+              value={departmentId}
+              onChange={(e) => {
+                setDepartmentId(e.target.value);
+                setAssigneeId("");
+                setOpenId(null);
+                setForm(null);
+              }}
+            >
+              <option value="">My department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          )}
+          {board.department && (
+            <select className={selectClass} aria-label="Member" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              <option value="">All members</option>
+              {board.members.map((m) => (
+                <option key={m.id} value={m.id}>{m.username}</option>
+              ))}
+            </select>
+          )}
+          {board.isHead && <Button onClick={() => setForm({ task: null })}>New task</Button>}
+        </PageHeader>
 
         {error ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3 text-rose-600">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             <p>Could not load the board: {error}</p>
             <Button variant="secondary" onClick={reload}>Retry</Button>
           </div>
         ) : !board.department ? (
-          <p className="text-slate-500">
+          <p className="surface px-5 py-12 text-center text-sm text-ink-500">
             {loading || !user
-              ? "Loading..."
+              ? "Loading…"
               : isAdmin
                 ? "Choose a department to see its board."
                 : "You are not in a department yet. Please contact your admin."}
@@ -123,7 +129,7 @@ export default function Tasks() {
         ) : (
           <>
             {!board.department.head_id && (
-              <p className="text-amber-700 bg-amber-50 rounded-xl px-4 py-2 text-sm">
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
                 This department has no head, so new tasks cannot be created.
               </p>
             )}
@@ -133,7 +139,7 @@ export default function Tasks() {
               onDragCancel={() => setDragging(null)}
               onDragEnd={handleDragEnd}
             >
-              <div className="flex gap-4 overflow-x-auto pb-4 items-start">
+              <div className="flex items-start gap-4 overflow-x-auto pb-4">
                 {STATUSES.map((s) => (
                   <TaskColumn
                     key={s.value}

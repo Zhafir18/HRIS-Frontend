@@ -1,128 +1,145 @@
 import React, { useState, useRef, useEffect } from 'react';
 import api from '../api/axios';
 
+const WELCOME_MESSAGE = 'Hi! I’m your HRIS assistant. What can I help you with today?';
+const ERROR_MESSAGE = 'Sorry, something went wrong. Please try again later.';
+
+const toHistory = (list) =>
+  list
+    .filter((msg) => msg.role === 'user' || msg.role === 'model')
+    .map((msg) => ({ role: msg.role, parts: [{ text: msg.parts[0].text }] }));
+
 const ChatWidget = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState([
-    { role: 'model', parts: [{ text: 'Halo! Saya asisten HRIS Anda. Ada yang bisa saya bantu hari ini?' }] }
-  ]);
   const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([
+    { role: 'model', parts: [{ text: WELCOME_MESSAGE }] },
+  ]);
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const inputRef = useRef(null);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      inputRef.current?.focus();
+    }
+  }, [messages, isOpen]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    const text = input.trim();
+    if (!text || isLoading) return;
 
-    const userMessage = { role: 'user', parts: [{ text: input }] };
-    setMessages((prev) => [...prev, userMessage]);
+    const userMessage = { role: 'user', parts: [{ text }] };
+    const nextMessages = [...messages, userMessage];
+    setMessages(nextMessages);
     setInput('');
     setIsLoading(true);
 
     try {
-      const response = await api.post('/chatbot/chat', {  
-        message: input,
-        // Gemini requires history to start with a 'user' message
-        history: messages.filter((msg, index) => !(index === 0 && msg.role === 'model')),
+      const response = await api.post('/chatbot/chat', {
+        message: text,
+        history: toHistory(messages),
       });
-
-      const botMessage = { role: 'model', parts: [{ text: response.data.response }] };
-      setMessages((prev) => [...prev, botMessage]);
+      const data = response.data?.data || response.data;
+      const botText = data?.response || ERROR_MESSAGE;
+      setMessages([...nextMessages, { role: 'model', parts: [{ text: botText }] }]);
     } catch (error) {
-      console.error('Error sending message:', error);
-      setMessages((prev) => [...prev, { role: 'model', parts: [{ text: 'Maaf, terjadi kesalahan. Silakan coba lagi nanti.' }] }]);
+      console.error('Chat error:', error);
+      setMessages([...nextMessages, { role: 'model', parts: [{ text: ERROR_MESSAGE }] }]);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans">
-      {/* Chat Bubble */}
+    <div className="fixed bottom-5 right-5 z-[60] print:hidden">
       {!isOpen && (
         <button
+          type="button"
           onClick={() => setIsOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg transition-all duration-300 transform hover:scale-110 flex items-center justify-center"
+          aria-label="Open HRIS assistant"
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white shadow-pop transition-all hover:bg-brand-700 hover:shadow-lg active:scale-95"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 21l1.8-5A7.63 7.63 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
           </svg>
         </button>
       )}
 
-      {/* Chat Window */}
       {isOpen && (
-        <div className="bg-white w-80 sm:w-96 h-[500px] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-200 animate-in slide-in-from-bottom-10 duration-300">
-          {/* Header */}
-          <div className="bg-blue-600 p-4 text-white flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        <div className="flex h-[520px] max-h-[75vh] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop">
+          <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink-900">HRIS assistant</p>
+                <p className="text-xs text-ink-500">Ask about leave, salary, attendance</p>
               </div>
-              <span className="font-semibold text-lg">HRIS Assistant</span>
             </div>
-            <button onClick={() => setIsOpen(false)} className="hover:bg-blue-700 p-1 rounded-md transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="6 18L18 6M6 6l12 12" />
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close HRIS assistant"
+              className="rounded-md p-1.5 text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-ink-50/60 p-4">
             {messages.map((msg, index) => (
-              <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                key={index}
+                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
                 <div
-                  className={`max-w-[80%] p-3 rounded-2xl text-sm shadow-sm ${
+                  className={`max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${
                     msg.role === 'user'
-                      ? 'bg-blue-600 text-white rounded-br-none'
-                      : 'bg-white text-gray-800 border border-gray-100 rounded-bl-none'
+                      ? 'bg-brand-600 text-white'
+                      : 'border border-ink-200 bg-white text-ink-800'
                   }`}
                 >
-                  {msg.parts[0].text}
+                  {msg.parts?.[0]?.text}
                 </div>
               </div>
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-white text-gray-800 border border-gray-100 p-3 rounded-2xl rounded-bl-none shadow-sm">
-                  <div className="flex gap-1">
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></span>
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
-                    <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
-                  </div>
+                <div className="flex gap-1 rounded-xl border border-ink-200 bg-white px-3 py-3">
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300 [animation-delay:0.2s]" />
+                  <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300 [animation-delay:0.4s]" />
                 </div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input */}
-          <form onSubmit={handleSendMessage} className="p-4 bg-white border-t border-gray-100 flex gap-2">
+          <form onSubmit={handleSendMessage} className="flex items-center gap-2 border-t border-ink-100 p-3">
             <input
+              ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ketik pesan..."
-              className="flex-1 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              placeholder="Type a message…"
+              className="h-9 flex-1 rounded-lg border border-ink-200 px-3 text-sm text-ink-800 placeholder:text-ink-400 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
             />
             <button
               type="submit"
               disabled={isLoading || !input.trim()}
-              className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white p-2 rounded-full transition-colors"
+              aria-label="Send message"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:bg-ink-200 disabled:text-ink-400"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
               </svg>
             </button>
           </form>

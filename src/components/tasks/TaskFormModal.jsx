@@ -1,11 +1,9 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
 import Modal from "../ui/Modal";
-import Input from "../ui/Input";
+import { TextField, SelectField, TextareaField } from "../ui/Field";
 import Button from "../ui/Button";
 import useTaskStore, { errorMessage } from "../../store/TaskStore";
-
-const field = "w-full px-4 py-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20";
 
 export default function TaskFormModal({ task, members, onClose, onSaved }) {
   const saveTask = useTaskStore((s) => s.saveTask);
@@ -26,30 +24,35 @@ export default function TaskFormModal({ task, members, onClose, onSaved }) {
       await saveTask(task?.id || null, { ...form, due_date: form.due_date || null });
       onSaved();
     } catch (err) {
-      Swal.fire("Error", errorMessage(err), "error");
+      Swal.fire({ icon: "error", title: "Could not save task", text: errorMessage(err) });
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={task ? "Edit Task" : "New Task"}>
-      <form onSubmit={submit} className="space-y-4 text-left max-h-[70vh] overflow-y-auto">
-        <Input required maxLength={150} placeholder="Title" aria-label="Title" value={form.title} onChange={update("title")} />
-        <textarea className={field} rows="3" placeholder="Description" aria-label="Description" value={form.description} onChange={update("description")} />
-        <select required className={field} aria-label="Assignee" value={form.assignee_id} onChange={update("assignee_id")}>
-          <option value="">Assign to...</option>
+    <Modal isOpen onClose={onClose} title={task ? "Edit task" : "New task"}>
+      <form onSubmit={submit} className="space-y-4">
+        <TextField id="task-title" label="Title" required maxLength={150} value={form.title} onChange={update("title")} />
+        <TextareaField id="task-description" label="Description" rows={3} value={form.description} onChange={update("description")} />
+        <SelectField id="task-assignee" label="Assignee" required value={form.assignee_id} onChange={update("assignee_id")}>
+          <option value="">Select member</option>
           {members.map((m) => (
             <option key={m.id} value={m.id}>{m.username}</option>
           ))}
-        </select>
-        <select className={field} aria-label="Priority" value={form.priority} onChange={update("priority")}>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-        <Input type="date" aria-label="Due date" value={form.due_date} onChange={update("due_date")} />
-        <Button type="submit" loading={saving} className="w-full">{task ? "Save Changes" : "Create Task"}</Button>
+        </SelectField>
+        <div className="grid grid-cols-2 gap-3">
+          <SelectField id="task-priority" label="Priority" value={form.priority} onChange={update("priority")}>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </SelectField>
+          <TextField id="task-due-date" label="Due date" type="date" value={form.due_date} onChange={update("due_date")} />
+        </div>
+        <div className="flex gap-2 pt-1">
+          <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={saving} className="flex-1">{task ? "Save changes" : "Create task"}</Button>
+        </div>
       </form>
     </Modal>
   );

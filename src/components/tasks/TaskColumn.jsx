@@ -7,12 +7,13 @@ export default function TaskColumn({ status, title, tasks, canDrag, onOpen }) {
   return (
     <section
       ref={setNodeRef}
-      className={`flex-1 min-w-[240px] rounded-2xl p-3 ${isOver ? "bg-indigo-50" : "bg-slate-100"}`}
+      className={`min-w-[240px] flex-1 rounded-xl border p-3 transition-colors ${isOver ? "border-brand-300 bg-brand-50" : "border-ink-200 bg-ink-100"}`}
     >
-      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-        {title} ({tasks.length})
-      </h4>
-      <div className="space-y-3 min-h-[120px]">
+      <h2 className="mb-3 flex items-center justify-between px-1 text-sm font-semibold text-ink-900">
+        {title}
+        <span className="text-xs font-medium tabular-nums text-ink-500">{tasks.length}</span>
+      </h2>
+      <div className="min-h-[120px] space-y-2">
         {tasks.map((task) => (
           <TaskCard key={task.id} task={task} draggable={canDrag(task)} onOpen={onOpen} />
         ))}

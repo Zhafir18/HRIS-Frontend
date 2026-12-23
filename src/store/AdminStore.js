@@ -21,12 +21,14 @@ const useAdminStore = create((set) => ({
     set({ loading: true });
     try {
       const res = await api.get("/users", { params });
-      set({ 
+      // The backend's ResponseInterceptor returns the rows in `data` and
+      // total/page/limit/totalPages in `meta`.
+      set({
         users: {
-            items: res.data.data || [],
-            total: res.data.meta?.total || 0,
-            totalPages: res.data.meta?.totalPages || 1
-        }
+          items: res.data.data || [],
+          total: res.data.meta?.total || 0,
+          totalPages: Math.max(res.data.meta?.totalPages || 0, 1),
+        },
       });
     } finally {
       set({ loading: false });
@@ -127,12 +129,12 @@ const useAdminStore = create((set) => ({
     set({ loading: true });
     try {
       const res = await api.get("/attendance/all", { params });
-      set({ 
+      set({
         allAttendance: {
-            items: res.data.data || [],
-            total: res.data.meta?.total || 0,
-            totalPages: res.data.meta?.totalPages || 1
-        }
+          items: res.data.data || [],
+          total: res.data.meta?.total || 0,
+          totalPages: Math.max(res.data.meta?.totalPages || 0, 1),
+        },
       });
     } finally {
       set({ loading: false });

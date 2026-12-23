@@ -1,29 +1,27 @@
 import { useDraggable } from "@dnd-kit/core";
+import Badge from "../ui/Badge";
+import { formatDate } from "../../store/TaskStore";
 
-const PRIORITY = {
-  low: "bg-slate-100 text-slate-600",
-  medium: "bg-amber-50 text-amber-700",
-  high: "bg-rose-50 text-rose-700",
-};
+const PRIORITY_TONES = { low: "neutral", medium: "warning", high: "danger" };
 
 export function TaskCardBody({ task }) {
   const overdue =
     task.due_date && task.status !== "done" && task.due_date < new Date().toLocaleDateString("en-CA");
 
   return (
-    <div className={`bg-white rounded-xl border p-3 shadow-sm text-left ${overdue ? "border-rose-400" : "border-slate-200"}`}>
-      <p className="font-semibold text-sm text-slate-800 break-words">{task.title}</p>
-      <div className="flex flex-wrap items-center gap-2 mt-2 text-xs">
-        <span className={`px-2 py-0.5 rounded-md font-bold capitalize ${PRIORITY[task.priority]}`}>{task.priority}</span>
+    <div className={`rounded-lg border bg-white p-3 text-left shadow-card transition-colors ${overdue ? "border-rose-300 hover:border-rose-400" : "border-ink-200 hover:border-ink-300"}`}>
+      <p className="break-words text-sm font-medium text-ink-900">{task.title}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+        <Badge tone={PRIORITY_TONES[task.priority]} className="capitalize">{task.priority}</Badge>
         {task.due_date && (
-          <span className={overdue ? "text-rose-600 font-bold" : "text-slate-500"}>
-            {overdue ? "Overdue " : "Due "}{task.due_date}
+          <span className={overdue ? "font-medium text-rose-600" : "text-ink-500"}>
+            {overdue ? "Overdue " : "Due "}{formatDate(task.due_date)}
           </span>
         )}
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-ink-500">
         {task.assignee?.username}
-        {!task.assigneeActive && <span className="text-rose-600 font-bold"> · needs reassignment</span>}
+        {!task.assigneeActive && <span className="font-medium text-rose-600"> · needs reassignment</span>}
       </p>
     </div>
   );
@@ -43,7 +41,7 @@ export default function TaskCard({ task, draggable, onOpen }) {
       aria-disabled={false}
       onClick={() => onOpen(task)}
       onKeyDown={(e) => e.key === "Enter" && onOpen(task)}
-      className={`${draggable ? "cursor-grab" : "cursor-pointer"} ${isDragging ? "opacity-40" : ""}`}
+      className={`rounded-lg ${draggable ? "cursor-grab" : "cursor-pointer"} ${isDragging ? "opacity-40" : ""}`}
     >
       <TaskCardBody task={task} />
     </div>

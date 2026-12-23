@@ -1,9 +1,34 @@
-export default function Input({ type = "text", placeholder, className = "", ...props }) {
+export default function Input({
+  type = "text",
+  placeholder,
+  className = "",
+  ...props
+}) {
   return (
     <input
       type={type}
       placeholder={placeholder}
-      className={`w-full px-4 py-3 bg-white border border-gray-200 rounded-xl outline-none transition-all focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 hover:border-gray-300 ${className}`}
+      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      {...props}
+    />
+  );
+}
+
+export function Select({ className = "", children, ...props }) {
+  return (
+    <select
+      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      {...props}
+    >
+      {children}
+    </select>
+  );
+}
+
+export function Textarea({ className = "", ...props }) {
+  return (
+    <textarea
+      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
       {...props}
     />
   );
