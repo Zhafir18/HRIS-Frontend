@@ -8,6 +8,7 @@ import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 import { resolveAssetUrl } from "../../api/config";
+import LocationMap from "../../components/ui/LocationMap";
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
@@ -232,28 +233,13 @@ export default function Attendance() {
               className="w-full rounded-lg border border-ink-200"
             />
           )}
-          {selectedAttendance?.latitude != null && selectedAttendance?.longitude != null && (
-            <section className="mt-4 space-y-2">
-              <h3 className="text-sm font-semibold text-ink-900">Attendance location</h3>
-              <div className="overflow-hidden rounded-lg border border-ink-200">
-                <iframe
-                  title="Attendance location map"
-                  src={`https://www.openstreetmap.org/export/embed.html?marker=${selectedAttendance.latitude}%2C${selectedAttendance.longitude}&zoom=18`}
-                  className="h-64 w-full"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                />
-              </div>
-              <a
-                href={`https://www.openstreetmap.org/?mlat=${selectedAttendance.latitude}&mlon=${selectedAttendance.longitude}#map=18/${selectedAttendance.latitude}/${selectedAttendance.longitude}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-brand-700 hover:underline"
-              >
-                Open in OpenStreetMap
-              </a>
-            </section>
-          )}
+          <LocationMap
+            heading="Attendance location"
+            title="Attendance location map"
+            latitude={selectedAttendance?.latitude}
+            longitude={selectedAttendance?.longitude}
+            className="mt-4"
+          />
         </Modal>
       </div>
     </Wrapper>

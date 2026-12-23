@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import UploadModal from "./UploadModal";
 import useAttendanceStore from "../../store/AttendanceStore";
 import Swal from "sweetalert2";
+import LocationMap from "../ui/LocationMap";
 
 const getBrowserLocation = () =>
   new Promise((resolve, reject) => {
@@ -198,28 +199,12 @@ export default function AttendanceCard({ data }) {
 
       <AttendanceSummary data={todayAttendance} />
 
-      {todayAttendance?.latitude != null && todayAttendance?.longitude != null && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink-900">Login location</h3>
-          <div className="overflow-hidden rounded-lg border border-ink-200">
-            <iframe
-              title="Check-in location map"
-              src={`https://www.openstreetmap.org/export/embed.html?marker=${todayAttendance.latitude}%2C${todayAttendance.longitude}&zoom=16`}
-              className="h-64 w-full"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
-          <a
-            href={`https://www.openstreetmap.org/?mlat=${todayAttendance.latitude}&mlon=${todayAttendance.longitude}#map=16/${todayAttendance.latitude}/${todayAttendance.longitude}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-brand-700 hover:underline"
-          >
-            Open in OpenStreetMap
-          </a>
-        </section>
-      )}
+      <LocationMap
+        heading="Login location"
+        title="Check-in location map"
+        latitude={todayAttendance?.latitude}
+        longitude={todayAttendance?.longitude}
+      />
 
       <UploadModal
         isOpen={isModalOpen}
