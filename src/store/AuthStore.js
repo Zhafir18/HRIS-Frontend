@@ -15,14 +15,8 @@ const useAuthStore = create((set) => ({
     return data;
   },
 
-  register: async (username, email, password, role_id, department_id) => {
-    const res = await api.post("/auth/register", { 
-      username, 
-      email, 
-      password, 
-      role_id, 
-      department_id 
-    });
+  register: async (username, email, password) => {
+    const res = await api.post("/auth/register", { username, email, password });
     return res.data;
   },
 

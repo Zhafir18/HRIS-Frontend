@@ -7,7 +7,7 @@ import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
 
 export default function Users() {
-  const { users, roles, fetchUsers, fetchRoles, createUser, updateUser, deleteUser, loading } = useAdminStore();
+  const { users, roles, departments, fetchUsers, fetchRoles, fetchDepartments, createUser, updateUser, deleteUser, loading } = useAdminStore();
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -18,10 +18,12 @@ export default function Users() {
     email: "",
     password: "",
     role_id: "",
+    department_id: "",
   });
 
   useEffect(() => {
     fetchRoles();
+    fetchDepartments();
   }, []);
 
   useEffect(() => {
@@ -47,21 +49,29 @@ export default function Users() {
       setFormData({
         username: user.username,
         email: user.email,
-        role_id: user.role_id,
+        role_id: user.role_id || "",
+        department_id: user.department_id || "",
         password: "",
       });
     } else {
       setSelectedUser(null);
-      setFormData({ username: "", email: "", password: "", role_id: "" });
+      setFormData({ username: "", email: "", password: "", role_id: "", department_id: "" });
     }
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // API menolak string kosong: departemen kosong dikirim null, password kosong tidak dikirim.
+    const { password, ...rest } = formData;
+    const payload = {
+      ...rest,
+      department_id: formData.department_id || null,
+      ...(password && { password }),
+    };
     try {
       if (selectedUser) {
-        await updateUser(selectedUser.id, formData);
+        await updateUser(selectedUser.id, payload);
         Swal.fire({
           icon: 'success',
           title: 'Updated!',
@@ -70,7 +80,7 @@ export default function Users() {
           showConfirmButton: false,
         });
       } else {
-        await createUser(formData);
+        await createUser(payload);
         Swal.fire({
           icon: 'success',
           title: 'Created!',
@@ -233,7 +243,7 @@ export default function Users() {
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
             />
           </div>
-          <div className="space-y-1 pb-2">
+          <div className="space-y-1">
             <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Role</label>
             <select
               required
@@ -244,6 +254,19 @@ export default function Users() {
               <option value="">Select Role</option>
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>{r.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1 pb-2">
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Department</label>
+            <select
+              className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all text-sm font-medium text-gray-700"
+              value={formData.department_id}
+              onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
+            >
+              <option value="">No Department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
           </div>
