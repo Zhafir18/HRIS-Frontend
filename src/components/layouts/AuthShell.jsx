@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ThemeToggle from "../ui/ThemeToggle";
 
 /**
  * AuthShell — two-column layout shared by login/register/reset screens.
@@ -7,7 +8,7 @@ import { Link } from "react-router-dom";
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
     <div className="min-h-screen bg-ink-50 lg:grid lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-12">
+      <aside className="light relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
@@ -17,7 +18,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
           }}
         />
         <div className="relative flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-semibold text-ink-900">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface text-sm font-semibold text-ink-900">
             H
           </span>
           <span className="text-sm font-semibold tracking-tight text-white">
@@ -40,7 +41,8 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         </p>
       </aside>
 
-      <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-8">
+        <ThemeToggle className="absolute right-4 top-4" />
         <div className="w-full max-w-sm">
           <Link to="/" className="mb-8 flex items-center gap-2.5 lg:hidden">
             <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-sm font-semibold text-white">

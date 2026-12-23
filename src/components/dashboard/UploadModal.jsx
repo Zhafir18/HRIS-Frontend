@@ -117,7 +117,7 @@ export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading 
                       setPreview(null);
                       setSelectedFile(null);
                     }}
-                    className="absolute right-2 top-2 rounded-md bg-ink-900/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-ink-900"
+                    className="absolute right-2 top-2 rounded-md bg-scrim/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur transition-colors hover:bg-scrim"
                   >
                     Retake
                   </button>

@@ -63,14 +63,14 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
   return (
     // Above the chat button (z-60), which would cover the bottom of the panel.
     <div className="fixed inset-0 z-[70]">
-      <div className="absolute inset-0 animate-fade-in bg-ink-900/40 motion-reduce:animate-none" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-scrim/40 motion-reduce:animate-none" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex w-full animate-slide-in-right flex-col bg-white shadow-pop focus-visible:ring-0 focus-visible:ring-offset-0 motion-reduce:animate-none sm:w-[480px] sm:border-l sm:border-ink-200"
+        className="absolute inset-y-0 right-0 flex w-full animate-slide-in-right flex-col bg-surface shadow-pop focus-visible:ring-0 focus-visible:ring-offset-0 motion-reduce:animate-none sm:w-[480px] sm:border-l sm:border-ink-200"
       >
         <div className="flex items-start justify-between gap-4 border-b border-ink-200 px-5 py-4">
           <h2 id={titleId} className="min-w-0 break-words text-base font-semibold leading-snug text-ink-900">{title}</h2>

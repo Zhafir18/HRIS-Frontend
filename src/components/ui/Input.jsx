@@ -8,7 +8,7 @@ export default function Input({
     <input
       type={type}
       placeholder={placeholder}
-      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      className={`w-full rounded-lg border border-ink-200 bg-surface px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
       {...props}
     />
   );
@@ -17,7 +17,7 @@ export default function Input({
 export function Select({ className = "", children, ...props }) {
   return (
     <select
-      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      className={`w-full rounded-lg border border-ink-200 bg-surface px-3.5 py-2.5 text-sm text-ink-800 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
       {...props}
     >
       {children}
@@ -28,7 +28,7 @@ export function Select({ className = "", children, ...props }) {
 export function Textarea({ className = "", ...props }) {
   return (
     <textarea
-      className={`w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
+      className={`w-full rounded-lg border border-ink-200 bg-surface px-3.5 py-2.5 text-sm text-ink-800 placeholder:text-ink-400 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 ${className}`}
       {...props}
     />
   );

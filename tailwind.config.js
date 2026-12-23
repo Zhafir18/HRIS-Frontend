@@ -1,5 +1,38 @@
+import plugin from "tailwindcss/plugin";
+import { accentBackgrounds, accentBorders, accentTexts, surfaces } from "./theme.palette.js";
+
+const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
+
+// { ink: { 50: [light, dark] } } -> { ink: { 50: "rgb(var(--color-ink-50) / <alpha-value>)" } }
+const toVars = (prefix, tree) =>
+  Object.fromEntries(
+    Object.entries(tree).map(([key, value]) => [
+      key,
+      Array.isArray(value)
+        ? `rgb(var(--${prefix}-${key}) / <alpha-value>)`
+        : toVars(`${prefix}-${key}`, value),
+    ]),
+  );
+
+const flatten = (prefix, tree, mode) =>
+  Object.entries(tree).reduce(
+    (vars, [key, value]) =>
+      Array.isArray(value)
+        ? { ...vars, [`--${prefix}-${key}`]: channels(value[mode]) }
+        : { ...vars, ...flatten(`${prefix}-${key}`, value, mode) },
+    {},
+  );
+
+const cssVars = (mode) => ({
+  ...flatten("color", surfaces, mode),
+  ...flatten("bg", accentBackgrounds, mode),
+  ...flatten("text", accentTexts, mode),
+  ...flatten("border", accentBorders, mode),
+});
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
@@ -17,20 +50,14 @@ export default {
           800: "#2a3f6f",
           900: "#26375d",
         },
-        // Warm neutral surface palette replacing slate/gray mixes.
-        ink: {
-          50: "#f8f8f7",
-          100: "#f1f1ef",
-          200: "#e5e5e1",
-          300: "#d2d2cc",
-          400: "#9c9c94",
-          500: "#74746c",
-          600: "#565651",
-          700: "#43433f",
-          800: "#2f2f2c",
-          900: "#1c1c1a",
-        },
+        // Warm neutral surfaces and text; these flip in dark mode.
+        ...toVars("color", surfaces),
+        // Dims what is behind a dialog or on top of a photo, in both modes.
+        scrim: "#1c1c1a",
       },
+      backgroundColor: toVars("bg", accentBackgrounds),
+      textColor: toVars("text", accentTexts),
+      borderColor: toVars("border", accentBorders),
       fontFamily: {
         sans: [
           "Inter",
@@ -74,5 +101,15 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addBase }) => {
+      addBase({
+        // ".light" keeps a panel that is always dark on the original colors.
+        ":root, .light": cssVars(0),
+        ".dark": { "color-scheme": "dark", ...cssVars(1) },
+        // Paper is white: light text would be unreadable on it.
+        "@media print": { ".dark": { "color-scheme": "light", ...cssVars(0) } },
+      });
+    }),
+  ],
 };

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import useAuthStore from "../../store/AuthStore";
 import useUserStore from "../../store/UserStore";
 import { NAV_GROUPS, isNavItemActive } from "./navigation";
@@ -20,7 +20,6 @@ function NavIcon({ path }) {
 
 export default function Sidebar({ isOpen, onClose, onLogout }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const user = useUserStore((state) => state.user);
   const isAdmin = user?.role?.name === "Admin";
 
@@ -30,18 +29,13 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
-  const handleLogout = async () => {
-    await onLogout();
-    navigate("/");
-  };
-
   const groups = NAV_GROUPS.filter((group) => !group.adminOnly || isAdmin);
 
   return (
     <>
       {/* Mobile backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-ink-900/40 transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-40 bg-scrim/40 transition-opacity lg:hidden ${
           isOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={onClose}
@@ -49,7 +43,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-ink-200 bg-white transition-transform duration-200 ease-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-ink-200 bg-surface transition-transform duration-200 ease-out lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -121,7 +115,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
           </div>
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={onLogout}
             className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900"
           >
             <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>

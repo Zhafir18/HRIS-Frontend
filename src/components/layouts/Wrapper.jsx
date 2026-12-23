@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import useAuthStore from "../../store/AuthStore";
@@ -12,8 +13,14 @@ export default function Wrapper({ children }) {
   const handleLogout = async () => {
     try {
       await logout();
-    } finally {
-      navigate("/");
+      navigate("/", { replace: true });
+    } catch {
+      // The session cookie is still valid, so do not pretend it is over.
+      Swal.fire({
+        icon: "error",
+        title: "Could not sign out",
+        text: "Please check your connection and try again.",
+      });
     }
   };
 

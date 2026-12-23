@@ -9,7 +9,7 @@ export function TaskCardBody({ task }) {
     task.due_date && task.status !== "done" && task.due_date < new Date().toLocaleDateString("en-CA");
 
   return (
-    <div className={`rounded-lg border bg-white p-3 text-left shadow-card transition-colors ${overdue ? "border-rose-300 hover:border-rose-400" : "border-ink-200 hover:border-ink-300"}`}>
+    <div className={`rounded-lg border bg-surface p-3 text-left shadow-card transition-colors ${overdue ? "border-rose-300 hover:border-rose-400" : "border-ink-200 hover:border-ink-300"}`}>
       <p className="break-words text-sm font-medium text-ink-900">{task.title}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         <Badge tone={PRIORITY_TONES[task.priority]} className="capitalize">{task.priority}</Badge>

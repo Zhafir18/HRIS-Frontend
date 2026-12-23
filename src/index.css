@@ -13,7 +13,7 @@
 
   /* Consistent, unobtrusive focus ring across the app. */
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500/40 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-brand-500/40 ring-offset-2 ring-offset-surface;
   }
 
   button {
@@ -28,7 +28,7 @@
 @layer components {
   /* Card surface used by every panel/table container. */
   .surface {
-    @apply rounded-xl border border-ink-200 bg-white shadow-card;
+    @apply rounded-xl border border-ink-200 bg-surface shadow-card;
   }
 
   /* Table header cell */
@@ -48,4 +48,14 @@
   .page-subtitle {
     @apply mt-1 text-sm text-ink-500;
   }
+}
+
+/* SweetAlert2 brings its own white popup. */
+.dark .swal2-popup {
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-ink-800));
+}
+
+.theme-switching * {
+  transition: none !important;
 }
