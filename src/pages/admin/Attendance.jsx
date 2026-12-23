@@ -238,14 +238,14 @@ export default function Attendance() {
               <div className="overflow-hidden rounded-lg border border-ink-200">
                 <iframe
                   title="Attendance location map"
-                  src={`https://www.openstreetmap.org/export/embed.html?marker=${selectedAttendance.latitude}%2C${selectedAttendance.longitude}&zoom=16`}
+                  src={`https://www.openstreetmap.org/export/embed.html?marker=${selectedAttendance.latitude}%2C${selectedAttendance.longitude}&zoom=18`}
                   className="h-64 w-full"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
               <a
-                href={`https://www.openstreetmap.org/?mlat=${selectedAttendance.latitude}&mlon=${selectedAttendance.longitude}#map=16/${selectedAttendance.latitude}/${selectedAttendance.longitude}`}
+                href={`https://www.openstreetmap.org/?mlat=${selectedAttendance.latitude}&mlon=${selectedAttendance.longitude}#map=18/${selectedAttendance.latitude}/${selectedAttendance.longitude}`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-brand-700 hover:underline"
