@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
+import downloadFile from "../../api/download";
 import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import useWorkScheduleStore from "../../store/WorkScheduleStore";
@@ -22,15 +23,6 @@ const recentMonths = () => {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
   });
-};
-
-const saveFile = (blob, name) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 /**
@@ -75,17 +67,9 @@ export default function AttendanceRecap({ isTeam = false }) {
   const download = async () => {
     setIsDownloading(true);
     try {
-      const res = await api.get("/attendance/recap/export", {
-        params,
-        responseType: "blob",
-      });
-      saveFile(res.data, `attendance-${month}.xlsx`);
-    } catch {
-      Swal.fire({
-        icon: "error",
-        title: "Could not download the file",
-        text: "Please check your connection and try again.",
-      });
+      await downloadFile("/attendance/recap/export", `attendance-${month}.xlsx`, params);
+    } catch (err) {
+      Swal.fire({ icon: "error", title: "Could not download the file", text: err.message });
     } finally {
       setIsDownloading(false);
     }

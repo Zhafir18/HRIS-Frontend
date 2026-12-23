@@ -1,36 +1,23 @@
-import { useEffect, useState } from "react";
-import useSalaryStore from "../store/SalaryStore";
+import { useCallback, useState } from "react";
+import usePagedList from "../api/usePagedList";
 import useUserStore from "../store/UserStore";
 import Wrapper from "../components/layouts/Wrapper";
+import { formatCurrency } from "../components/salary/money";
+import { paymentDate, periodLabel } from "../components/salary/payslip";
+import PayslipPanel from "../components/salary/PayslipPanel";
 import Pagination from "../components/ui/Pagination";
 import PageHeader from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../components/ui/Table";
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-const formatCurrency = (amount) =>
-  new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+const PAGE_SIZE = 8;
 
 export default function Salary() {
-  const { salaries, fetchSalaries, loading } = useSalaryStore();
-  const user = useUserStore((state) => state.user);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
-
-  useEffect(() => {
-    if (user) {
-      fetchSalaries(currentPage, itemsPerPage);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, currentPage]);
+  const userId = useUserStore((state) => state.user?.id);
+  // Without the id an Admin would get everyone's slips here.
+  const list = usePagedList(userId && "/salary", PAGE_SIZE, { userId });
+  const [selected, setSelected] = useState(null);
+  const closePanel = useCallback(() => setSelected(null), []);
 
   return (
     <Wrapper>
@@ -45,46 +32,49 @@ export default function Salary() {
             <TH>Period</TH>
             <TH className="text-right">Amount</TH>
             <TH>Status</TH>
-            <TH className="text-right">Payment date</TH>
+            <TH>Payment date</TH>
+            <TH className="text-right">Actions</TH>
           </THead>
           <TBody>
-            {salaries.items.length > 0 ? (
-              salaries.items.map((salary) => (
-                <TR key={salary.id}>
-                  <TD className="font-medium text-ink-900">
-                    {MONTHS[salary.month - 1]} {salary.year}
-                  </TD>
-                  <TD className="text-right font-medium tabular-nums text-ink-900">
-                    {formatCurrency(salary.amount)}
+            {list.items.length > 0 ? (
+              list.items.map((slip) => (
+                <TR key={slip.id}>
+                  <TD className="font-medium text-ink-900">{periodLabel(slip.year, slip.month)}</TD>
+                  <TD className="whitespace-nowrap text-right font-medium tabular-nums text-ink-900">
+                    {formatCurrency(slip.amount)}
                   </TD>
                   <TD>
-                    <StatusBadge status={salary.status} />
+                    <StatusBadge status={slip.status} />
                   </TD>
-                  <TD className="text-right text-ink-500">
-                    {salary.status === "PAID"
-                      ? new Date(salary.updated_at).toLocaleDateString("id-ID", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "—"}
+                  <TD className="whitespace-nowrap">{paymentDate(slip)}</TD>
+                  <TD className="text-right">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(slip)}
+                      aria-label={`View payslip of ${periodLabel(slip.year, slip.month)}`}
+                      className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
+                    >
+                      View
+                    </button>
                   </TD>
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={4} loading={loading}>
-                No salary records yet.
+              <EmptyRow colSpan={5} loading={list.isLoading}>
+                {list.error ? `Could not load the payslips: ${list.error}` : "No salary records yet."}
               </EmptyRow>
             )}
           </TBody>
         </TableWrapper>
 
         <Pagination
-          currentPage={currentPage}
-          totalItems={salaries.total}
-          itemsPerPage={itemsPerPage}
-          onPageChange={setCurrentPage}
+          currentPage={list.page}
+          totalItems={list.total}
+          itemsPerPage={PAGE_SIZE}
+          onPageChange={list.setPage}
         />
+
+        {selected && <PayslipPanel slip={selected} onClose={closePanel} />}
       </div>
     </Wrapper>
   );
