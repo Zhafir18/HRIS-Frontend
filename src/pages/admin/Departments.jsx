@@ -1,45 +1,73 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
-import { TextField, TextareaField } from "../../components/ui/Field";
+import { TextField, SelectField, TextareaField } from "../../components/ui/Field";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
+import api from "../../api/axios";
 
 export default function Departments() {
   const { departments, fetchDepartments, createDepartment, updateDepartment, deleteDepartment, loading } = useAdminStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
+  const [members, setMembers] = useState([]);
+  const modalRequest = useRef(0);
 
   useEffect(() => {
     fetchDepartments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const openModal = (dept = null) => {
+  // Only the latest open may write: a slow members response for another
+  // department must not overwrite the form that is on screen.
+  const openModal = async (dept = null) => {
+    const request = ++modalRequest.current;
+    setMembers([]);
+    setSelectedDept(dept);
+    setFormData({ name: dept?.name || "", description: dept?.description || "" });
     if (dept) {
-      setSelectedDept(dept);
-      setFormData({ name: dept.name, description: dept.description || "" });
-    } else {
-      setSelectedDept(null);
-      setFormData({ name: "", description: "" });
+      try {
+        const res = await api.get(`/departments/${dept.id}/members`);
+        if (request !== modalRequest.current) return;
+        const list = res.data.data || [];
+        setMembers(list);
+        const headId = list.some((m) => m.id === dept.head_id) ? dept.head_id : "";
+        setFormData((prev) => ({ ...prev, head_id: headId }));
+      } catch (err) {
+        if (request !== modalRequest.current) return;
+        Swal.fire({
+          icon: "error",
+          title: "Something went wrong",
+          text: err.response?.data?.message || "Failed to load department members",
+        });
+        return;
+      }
     }
     setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    modalRequest.current++;
+    setIsModalOpen(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       if (selectedDept) {
-        await updateDepartment(selectedDept.id, formData);
+        await updateDepartment(selectedDept.id, {
+          ...formData,
+          head_id: formData.head_id || null,
+        });
       } else {
         await createDepartment(formData);
       }
       fetchDepartments();
-      setIsModalOpen(false);
+      closeModal();
       Swal.fire({
         icon: "success",
         title: selectedDept ? "Department updated" : "Department created",
@@ -58,7 +86,7 @@ export default function Departments() {
   const handleDelete = async (id) => {
     const result = await Swal.fire({
       title: "Delete this department?",
-      text: "Employees in this department will lose their association.",
+      text: "A department that still has users or tasks cannot be deleted. Deletion cannot be undone.",
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Delete",
@@ -140,7 +168,7 @@ export default function Departments() {
 
         <Modal
           isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
+          onClose={closeModal}
           title={selectedDept ? "Edit department" : "Add department"}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -165,11 +193,30 @@ export default function Departments() {
               }
             />
 
+            {selectedDept && (
+              <SelectField
+                id="dept-head"
+                label="Department head"
+                hint="Only members of this department can be its head."
+                value={formData.head_id || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, head_id: e.target.value })
+                }
+              >
+                <option value="">No head</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.username}
+                  </option>
+                ))}
+              </SelectField>
+            )}
+
             <div className="flex gap-2 pt-1">
               <Button
                 variant="secondary"
                 className="flex-1"
-                onClick={() => setIsModalOpen(false)}
+                onClick={closeModal}
               >
                 Cancel
               </Button>

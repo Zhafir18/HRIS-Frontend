@@ -20,7 +20,7 @@ const CONFIRM_BASE = {
 };
 
 export default function Users() {
-  const { users, roles, fetchUsers, fetchRoles, createUser, updateUser, deleteUser, loading } = useAdminStore();
+  const { users, roles, departments, fetchUsers, fetchRoles, fetchDepartments, createUser, updateUser, deleteUser, loading } = useAdminStore();
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -31,10 +31,12 @@ export default function Users() {
     email: "",
     password: "",
     role_id: "",
+    department_id: "",
   });
 
   useEffect(() => {
     fetchRoles();
+    fetchDepartments();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -62,12 +64,13 @@ export default function Users() {
       setFormData({
         username: user.username,
         email: user.email,
-        role_id: user.role_id,
+        role_id: user.role_id || "",
+        department_id: user.department_id || "",
         password: "",
       });
     } else {
       setSelectedUser(null);
-      setFormData({ username: "", email: "", password: "", role_id: "" });
+      setFormData({ username: "", email: "", password: "", role_id: "", department_id: "" });
     }
     setIsModalOpen(true);
   };
@@ -75,11 +78,18 @@ export default function Users() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const isEdit = Boolean(selectedUser);
+    // API menolak string kosong: departemen kosong dikirim null, password kosong tidak dikirim.
+    const { password, ...rest } = formData;
+    const payload = {
+      ...rest,
+      department_id: formData.department_id || null,
+      ...(password && { password }),
+    };
     try {
       if (isEdit) {
-        await updateUser(selectedUser.id, formData);
+        await updateUser(selectedUser.id, payload);
       } else {
-        await createUser(formData);
+        await createUser(payload);
       }
       // A new user belongs on the first page; an edit keeps the current one.
       const nextPage = isEdit ? currentPage : 1;
@@ -280,6 +290,23 @@ export default function Users() {
               {roles.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.name}
+                </option>
+              ))}
+            </SelectField>
+
+            <SelectField
+              id="department"
+              name="department_id"
+              label="Department"
+              value={formData.department_id}
+              onChange={(e) =>
+                setFormData({ ...formData, department_id: e.target.value })
+              }
+            >
+              <option value="">No department</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
             </SelectField>
