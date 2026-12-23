@@ -31,7 +31,7 @@ export default function AttendanceSummary({ data }) {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink-200 bg-ink-200 sm:grid-cols-4">
       {items.map((item) => (
-        <div key={item.label} className="bg-white px-4 py-3">
+        <div key={item.label} className="bg-surface px-4 py-3">
           <dt className="text-xs text-ink-500">{item.label}</dt>
           <dd className="mt-1 text-sm font-medium tabular-nums text-ink-900">
             {item.value}
@@ -39,7 +39,7 @@ export default function AttendanceSummary({ data }) {
         </div>
       ))}
 
-      <div className="bg-white px-4 py-3">
+      <div className="bg-surface px-4 py-3">
         <dt className="text-xs text-ink-500">Status</dt>
         <dd className="mt-1">
           <StatusBadge status={data?.status} />

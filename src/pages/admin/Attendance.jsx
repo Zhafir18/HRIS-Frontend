@@ -10,7 +10,7 @@ import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../componen
 import { resolveAssetUrl } from "../../api/config";
 
 const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
+  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 export default function Attendance() {
   const { allAttendance, fetchAllAttendance, users, fetchUsers, loading } =

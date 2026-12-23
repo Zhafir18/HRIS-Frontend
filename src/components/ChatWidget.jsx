@@ -69,7 +69,7 @@ const ChatWidget = () => {
       )}
 
       {isOpen && (
-        <div className="flex h-[520px] max-h-[75vh] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop">
+        <div className="flex h-[520px] max-h-[75vh] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-600">
@@ -104,7 +104,7 @@ const ChatWidget = () => {
                   className={`max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm ${
                     msg.role === 'user'
                       ? 'bg-brand-600 text-white'
-                      : 'border border-ink-200 bg-white text-ink-800'
+                      : 'border border-ink-200 bg-surface text-ink-800'
                   }`}
                 >
                   {msg.parts?.[0]?.text}
@@ -113,7 +113,7 @@ const ChatWidget = () => {
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="flex gap-1 rounded-xl border border-ink-200 bg-white px-3 py-3">
+                <div className="flex gap-1 rounded-xl border border-ink-200 bg-surface px-3 py-3">
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300 [animation-delay:0.2s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-300 [animation-delay:0.4s]" />
@@ -130,7 +130,7 @@ const ChatWidget = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type a message…"
-              className="h-9 flex-1 rounded-lg border border-ink-200 px-3 text-sm text-ink-800 placeholder:text-ink-400 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
+              className="bg-surface h-9 flex-1 rounded-lg border border-ink-200 px-3 text-sm text-ink-800 placeholder:text-ink-400 transition-colors focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
             />
             <button
               type="submit"

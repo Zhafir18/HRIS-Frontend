@@ -35,7 +35,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
     <>
       {/* Mobile backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-ink-900/40 transition-opacity lg:hidden ${
+        className={`fixed inset-0 z-40 bg-scrim/40 transition-opacity lg:hidden ${
           isOpen ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
         onClick={onClose}
@@ -43,7 +43,7 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
       />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-ink-200 bg-white transition-transform duration-200 ease-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-ink-200 bg-surface transition-transform duration-200 ease-out lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >

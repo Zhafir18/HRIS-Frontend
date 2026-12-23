@@ -146,7 +146,7 @@ export default function AttendanceCalendar({ attendance = [] }) {
       {selectedRecord && (
         <div
           ref={detailRef}
-          className="mt-4 rounded-lg border border-ink-700 bg-ink-900 p-3 text-[11px] text-ink-200 shadow-pop"
+          className="light mt-4 rounded-lg border border-ink-700 bg-ink-900 p-3 text-[11px] text-ink-200 shadow-pop"
         >
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-ink-700 pb-1.5">
             <p className="font-medium text-white">

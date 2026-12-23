@@ -65,7 +65,7 @@ export default function CameraCapture({ onCapture, onCancel, loading }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-ink-900">
+      <div className="light relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-ink-900">
         {error ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
             <p className="text-sm text-ink-200">{error}</p>

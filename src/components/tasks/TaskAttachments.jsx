@@ -90,7 +90,7 @@ function Attachment({ taskId, attachment, canDelete, onDeleting, onChanged }) {
   );
 
   return (
-    <li className={`relative overflow-hidden rounded-lg border border-ink-200 bg-white transition-colors hover:border-ink-300 ${isImage ? "" : "col-span-2"} ${deleting ? "opacity-50" : ""}`}>
+    <li className={`relative overflow-hidden rounded-lg border border-ink-200 bg-surface transition-colors hover:border-ink-300 ${isImage ? "" : "col-span-2"} ${deleting ? "opacity-50" : ""}`}>
       <button
         type="button"
         onClick={download}

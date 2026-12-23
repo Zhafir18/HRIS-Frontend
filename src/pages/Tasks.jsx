@@ -13,7 +13,7 @@ import useUserStore from "../store/UserStore";
 import api from "../api/axios";
 
 const selectClass =
-  "h-9 max-w-full rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
+  "h-9 max-w-full rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 export default function Tasks() {
   const user = useUserStore((s) => s.user);

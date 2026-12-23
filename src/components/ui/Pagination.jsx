@@ -26,7 +26,7 @@ export default function Pagination({
   if (end < totalPages) pages.push(totalPages);
 
   const navButton =
-    "inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-ink-200 bg-white px-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-40 disabled:hover:bg-white";
+    "inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-ink-200 bg-surface px-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-40 disabled:hover:bg-surface";
 
   return (
     <div className="flex flex-col gap-3 border-t border-ink-200 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">

@@ -27,12 +27,12 @@ export default function Modal({ isOpen, onClose, title, description, children, m
       aria-label={typeof title === "string" ? title : undefined}
     >
       <div
-        className="absolute inset-0 animate-fade-in bg-ink-900/40"
+        className="absolute inset-0 animate-fade-in bg-scrim/40"
         onClick={onClose}
       />
 
       <div
-        className={`relative z-10 w-full ${maxWidth} animate-scale-in overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop`}
+        className={`relative z-10 w-full ${maxWidth} animate-scale-in overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-pop`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-ink-200 px-5 py-4">
           <div>

@@ -14,7 +14,7 @@ export default function Button({
     primary: "bg-brand-600 text-white hover:bg-brand-700",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
     danger: "bg-rose-600 text-white hover:bg-rose-700",
-    secondary: "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50",
+    secondary: "border border-ink-200 bg-surface text-ink-700 hover:bg-ink-50",
     ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
     gray: "bg-ink-100 text-ink-700 hover:bg-ink-200",
   };

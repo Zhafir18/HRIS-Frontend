@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import ThemeToggle from "../ui/ThemeToggle";
 import useUserStore from "../../store/UserStore";
 import useNotificationStore from "../../store/NotificationStore";
 
@@ -40,7 +41,7 @@ export default function Header({ onLogout, onOpenMenu }) {
     "relative rounded-lg p-2 text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-200 bg-surface/90 px-4 backdrop-blur sm:px-6 lg:px-8">
       <button
         type="button"
         onClick={onOpenMenu}
@@ -58,6 +59,7 @@ export default function Header({ onLogout, onOpenMenu }) {
       </p>
 
       <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -77,7 +79,7 @@ export default function Header({ onLogout, onOpenMenu }) {
           </button>
 
           {isNotifOpen && (
-            <div className="absolute right-0 z-50 mt-2 w-80 animate-slide-down overflow-hidden rounded-xl border border-ink-200 bg-white shadow-pop">
+            <div className="absolute right-0 z-50 mt-2 w-80 animate-slide-down overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-pop">
               <div className="flex items-center justify-between border-b border-ink-200 px-4 py-3">
                 <p className="text-sm font-semibold text-ink-900">Notifications</p>
                 {unreadCount > 0 && (
@@ -168,7 +170,7 @@ export default function Header({ onLogout, onOpenMenu }) {
           {isOpen && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-              <div className="absolute right-0 z-50 mt-2 w-56 animate-slide-down overflow-hidden rounded-xl border border-ink-200 bg-white py-1 shadow-pop">
+              <div className="absolute right-0 z-50 mt-2 w-56 animate-slide-down overflow-hidden rounded-xl border border-ink-200 bg-surface py-1 shadow-pop">
                 <div className="border-b border-ink-100 px-4 py-3">
                   <p className="text-xs text-ink-500">Signed in as</p>
                   <p className="truncate text-sm font-medium text-ink-900">

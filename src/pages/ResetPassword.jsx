@@ -66,7 +66,7 @@ export default function ResetPassword() {
       }
     >
       {isSuccess ? (
-        <div className="rounded-xl border border-ink-200 bg-white p-5">
+        <div className="rounded-xl border border-ink-200 bg-surface p-5">
           <div className="flex items-start gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
