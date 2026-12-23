@@ -5,24 +5,34 @@ import Modal from "../../components/ui/Modal";
 import Input from "../../components/ui/Input";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
+import api from "../../api/axios";
 
 export default function Departments() {
   const { departments, fetchDepartments, createDepartment, updateDepartment, deleteDepartment, loading } = useAdminStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
+  const [members, setMembers] = useState([]);
 
   useEffect(() => {
     fetchDepartments();
   }, []);
 
-  const openModal = (dept = null) => {
+  const openModal = async (dept = null) => {
+    setMembers([]);
+    setSelectedDept(dept);
+    setFormData({ name: dept?.name || "", description: dept?.description || "" });
     if (dept) {
-      setSelectedDept(dept);
-      setFormData({ name: dept.name, description: dept.description || "" });
-    } else {
-      setSelectedDept(null);
-      setFormData({ name: "", description: "" });
+      try {
+        const res = await api.get(`/departments/${dept.id}/members`);
+        const list = res.data.data || [];
+        setMembers(list);
+        const headId = list.some((m) => m.id === dept.head_id) ? dept.head_id : "";
+        setFormData((prev) => ({ ...prev, head_id: headId }));
+      } catch {
+        Swal.fire("Error", "Failed to load department members", "error");
+        return;
+      }
     }
     setIsModalOpen(true);
   };
@@ -31,7 +41,7 @@ export default function Departments() {
     e.preventDefault();
     try {
       if (selectedDept) {
-        await updateDepartment(selectedDept.id, formData);
+        await updateDepartment(selectedDept.id, { ...formData, head_id: formData.head_id || null });
         Swal.fire("Success", "Department updated", "success");
       } else {
         await createDepartment(formData);
@@ -59,7 +69,7 @@ export default function Departments() {
         Swal.fire("Deleted!", "Department has been deleted.", "success");
         fetchDepartments();
       } catch (err) {
-        Swal.fire("Error", "Failed to delete department", "error");
+        Swal.fire("Error", err.response?.data?.message || "Failed to delete department", "error");
       }
     }
   };
@@ -122,6 +132,21 @@ export default function Departments() {
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             />
           </div>
+          {selectedDept && (
+            <div>
+              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">Department Head</label>
+              <select
+                className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 mt-1"
+                value={formData.head_id || ""}
+                onChange={(e) => setFormData({ ...formData, head_id: e.target.value })}
+              >
+                <option value="">No head</option>
+                {members.map((m) => (
+                  <option key={m.id} value={m.id}>{m.username}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <Button type="submit" disabled={loading} className="w-full">
             {selectedDept ? "Update Department" : "Create Department"}
           </Button>
