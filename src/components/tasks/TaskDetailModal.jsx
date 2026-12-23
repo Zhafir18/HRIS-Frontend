@@ -9,6 +9,7 @@ export default function TaskDetailModal({ taskId, isHead, userId, onClose, onEdi
   const [task, setTask] = useState(null);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [loadError, setLoadError] = useState("");
   const latestRequest = useRef(0);
   const fail = (err) => Swal.fire("Error", errorMessage(err), "error");
@@ -46,6 +47,7 @@ export default function TaskDetailModal({ taskId, isHead, userId, onClose, onEdi
   const options = isHead ? STATUSES : STATUSES.filter((s) => s.value !== "done");
 
   const changeStatus = async (e) => {
+    setChanging(true);
     try {
       await moveTask(task.id, e.target.value);
     } catch (err) {
@@ -53,6 +55,7 @@ export default function TaskDetailModal({ taskId, isHead, userId, onClose, onEdi
     }
     // Also after a failure: a 409 means this copy of the task is out of date.
     await load();
+    setChanging(false);
   };
 
   const send = async (e) => {
@@ -99,7 +102,7 @@ export default function TaskDetailModal({ taskId, isHead, userId, onClose, onEdi
           aria-label="Status"
           className="w-full px-4 py-2 border border-gray-200 rounded-xl disabled:opacity-60"
           value={task.status}
-          disabled={!isHead && !own}
+          disabled={changing || (!isHead && !own)}
           onChange={changeStatus}
         >
           {(isHead || own ? options : STATUSES).map((s) => (

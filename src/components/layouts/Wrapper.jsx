@@ -172,7 +172,7 @@ export default function Wrapper({ children }) {
 
       {/* Main Content */}
       <div
-        className={`flex-1 transition-all duration-300 ${isSidebarOpen ? "ml-64" : "ml-20"} flex flex-col min-h-screen`}
+        className={`flex-1 min-w-0 transition-all duration-300 ${isSidebarOpen ? "ml-64" : "ml-20"} flex flex-col min-h-screen`}
       >
         <Header onLogout={handleLogout} />
 

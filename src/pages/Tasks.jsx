@@ -15,7 +15,7 @@ const select = "px-3 py-2 bg-white border border-gray-200 rounded-xl text-sm";
 
 export default function Tasks() {
   const user = useUserStore((s) => s.user);
-  const { board, loading, fetchBoard, refreshBoard, clearBoard, moveTask } = useTaskStore();
+  const { board, loading, error, fetchBoard, refreshBoard, clearBoard, moveTask } = useTaskStore();
   const isAdmin = user?.role?.name === "Admin";
 
   const [departments, setDepartments] = useState([]);
@@ -38,14 +38,11 @@ export default function Tasks() {
     const params = {};
     if (departmentId) params.departmentId = departmentId;
     if (assigneeId) params.assigneeId = assigneeId;
-    fetchBoard(params).catch((err) => Swal.fire("Error", errorMessage(err), "error"));
+    fetchBoard(params).catch(() => {}); // shown from the store's error state
   }, [user, fetchBoard, departmentId, assigneeId]);
 
   // Uses the store's current filters: a save can finish after they have changed.
-  const reload = useCallback(
-    () => refreshBoard().catch((err) => Swal.fire("Error", errorMessage(err), "error")),
-    [refreshBoard],
-  );
+  const reload = useCallback(() => refreshBoard().catch(() => {}), [refreshBoard]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -110,7 +107,12 @@ export default function Tasks() {
           </div>
         </div>
 
-        {!board.department ? (
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-rose-600">
+            <p>Could not load the board: {error}</p>
+            <Button variant="secondary" onClick={reload}>Retry</Button>
+          </div>
+        ) : !board.department ? (
           <p className="text-slate-500">
             {loading || !user
               ? "Loading..."

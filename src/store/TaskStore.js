@@ -21,19 +21,20 @@ let latestRequest = 0;
 const useTaskStore = create((set, get) => ({
   board: emptyBoard,
   loading: false,
+  error: null,
   params: null,
 
   fetchBoard: async (params = {}) => {
     const request = ++latestRequest;
     // Never keep another department's board (and its actions) on screen while loading.
     const switched = get().params?.departmentId !== params.departmentId;
-    set({ params, loading: true, ...(switched && { board: emptyBoard }) });
+    set({ params, loading: true, error: null, ...(switched && { board: emptyBoard }) });
     try {
       const res = await api.get("/tasks", { params });
       if (request === latestRequest) set({ board: res.data.data });
     } catch (err) {
       if (request !== latestRequest) return;
-      set({ board: emptyBoard });
+      set({ board: emptyBoard, error: errorMessage(err) });
       throw err;
     } finally {
       if (request === latestRequest) set({ loading: false });
@@ -48,7 +49,7 @@ const useTaskStore = create((set, get) => ({
 
   clearBoard: () => {
     latestRequest++;
-    set({ board: emptyBoard, loading: false, params: null });
+    set({ board: emptyBoard, loading: false, error: null, params: null });
   },
 
   moveTask: async (id, status) => {
@@ -72,7 +73,8 @@ const useTaskStore = create((set, get) => ({
     }
     apply(status);
     // A board request still in flight may predate the move, so replace it.
-    if (get().loading) await get().refreshBoard();
+    // The move is saved, so a failed reload only shows as a board error.
+    if (get().loading) await get().refreshBoard().catch(() => {});
   },
 
   saveTask: async (id, data) => {
