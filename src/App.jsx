@@ -14,6 +14,8 @@ import LeaveRequests from "./pages/LeaveRequests";
 import Tasks from "./pages/Tasks";
 import TeamAttendance from "./pages/TeamAttendance";
 import TeamLeaves from "./pages/TeamLeaves";
+import Profile from "./pages/Profile";
+import Announcements from "./pages/admin/Announcements";
 import Requests from "./pages/Requests";
 import TeamRequests from "./pages/TeamRequests";
 import ManageRequests from "./pages/admin/ManageRequests";
@@ -48,6 +50,7 @@ function App() {
         <Route path="/leave-requests" element={<LeaveRequests />} />
         <Route path="/team-attendance" element={<TeamAttendance />} />
         <Route path="/team-leaves" element={<TeamLeaves />} />
+        <Route path="/profile" element={<Profile />} />
         <Route path="/requests" element={<Requests />} />
         <Route path="/team-requests" element={<TeamRequests />} />
         <Route path="/tasks" element={<Tasks />} />
@@ -58,6 +61,7 @@ function App() {
           <Route path="/admin/users" element={<Users />} />
           <Route path="/admin/roles" element={<Roles />} />
           <Route path="/admin/departments" element={<Departments />} />
+          <Route path="/admin/announcements" element={<Announcements />} />
           <Route path="/admin/offices" element={<Offices />} />
           <Route path="/admin/leaves" element={<ManageLeaves />} />
           <Route path="/admin/requests" element={<ManageRequests />} />

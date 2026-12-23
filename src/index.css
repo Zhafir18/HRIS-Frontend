@@ -41,6 +41,15 @@
     @apply px-5 py-3.5 align-middle text-sm text-ink-600;
   }
 
+  /* For tables with many columns, so the actions stay in view. */
+  .compact :is(.th, .td):not(:first-child) {
+    @apply pl-3;
+  }
+
+  .compact :is(.th, .td):not(:last-child) {
+    @apply pr-3;
+  }
+
   .page-title {
     @apply text-xl font-semibold tracking-tight text-ink-900;
   }

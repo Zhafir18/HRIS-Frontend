@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import Wrapper from "../components/layouts/Wrapper";
 import BalanceTable from "../components/leaves/BalanceTable";
+import LeaveCalendar from "../components/leaves/LeaveCalendar";
 import LeaveReview from "../components/leaves/LeaveReview";
 import PageHeader from "../components/ui/PageHeader";
 import Tabs from "../components/ui/Tabs";
@@ -12,6 +13,7 @@ import Forbidden from "./Forbidden";
 
 const TABS = [
   { id: "requests", label: "Requests" },
+  { id: "calendar", label: "Calendar" },
   { id: "balances", label: "Balances" },
 ];
 
@@ -59,7 +61,9 @@ export default function TeamLeaves() {
           description="Review time off for the members of your department."
         />
         <Tabs tabs={TABS} active={tab} onChange={setTab} label="Team leave views" />
-        {user && (tab === "requests" ? <LeaveReview scope="team" /> : <TeamBalances />)}
+        {user && tab === "requests" && <LeaveReview scope="team" />}
+        {user && tab === "calendar" && <LeaveCalendar scope="team" />}
+        {user && tab === "balances" && <TeamBalances />}
       </div>
     </Wrapper>
   );

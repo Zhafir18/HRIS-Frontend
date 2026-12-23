@@ -1,6 +1,7 @@
 import Pagination from "../../components/ui/Pagination";
+import EmployeeProfilePanel from "../../components/profile/EmployeeProfilePanel";
 import Modal from "../../components/ui/Modal";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
@@ -26,6 +27,8 @@ export default function Users() {
   const itemsPerPage = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [detailsOf, setDetailsOf] = useState(null);
+  const closeDetails = useCallback(() => setDetailsOf(null), []);
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -192,6 +195,13 @@ export default function Users() {
                     <div className="flex justify-end gap-1">
                       <button
                         type="button"
+                        onClick={() => setDetailsOf(user)}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-100"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openModal(user)}
                         className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
                       >
@@ -222,6 +232,8 @@ export default function Users() {
           itemsPerPage={itemsPerPage}
           onPageChange={setCurrentPage}
         />
+
+        {detailsOf && <EmployeeProfilePanel user={detailsOf} onClose={closeDetails} />}
 
         <Modal
           isOpen={isModalOpen}

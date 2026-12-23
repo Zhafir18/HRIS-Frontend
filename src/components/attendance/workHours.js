@@ -22,6 +22,15 @@ export const hoursBetween = (start, end) => {
 
 export const endsNextDay = (start, end) => toMinutes(end) <= toMinutes(start);
 
+/** Date of a moment, such as created_at, in WIB. */
+export const formatInstant = (value) =>
+  new Date(value).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  });
+
 /** YYYY-MM-DD in WIB, whatever the time zone of the device. */
 export const wibDate = (daysFromToday = 0) =>
   new Date(Date.now() + daysFromToday * 24 * 60 * 60 * 1000).toLocaleDateString("en-CA", {

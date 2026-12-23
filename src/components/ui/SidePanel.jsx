@@ -59,7 +59,7 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
 
   return (
     // Above the chat button (z-60), which would cover the bottom of the panel.
-    <div className="fixed inset-0 z-[70]">
+    <div className="fixed inset-0 z-[70] !mt-0">
       <div className="absolute inset-0 animate-fade-in bg-scrim/40 motion-reduce:animate-none" onClick={onClose} />
       <div
         ref={panelRef}
