@@ -133,54 +133,57 @@ export default function Tasks() {
                 This department has no head, so new tasks cannot be created.
               </p>
             )}
-            <DndContext
-              sensors={sensors}
-              onDragStart={({ active }) => setDragging(board.tasks.find((t) => t.id === active.id))}
-              onDragCancel={() => setDragging(null)}
-              onDragEnd={handleDragEnd}
-            >
-              <div className="flex items-start gap-4 overflow-x-auto pb-4">
-                {STATUSES.map((s) => (
-                  <TaskColumn
-                    key={s.value}
-                    status={s.value}
-                    title={s.label}
-                    tasks={board.tasks.filter((t) => t.status === s.value)}
-                    canDrag={canDrag}
-                    onOpen={(task) => setOpenId(task.id)}
-                  />
-                ))}
-              </div>
-              <DragOverlay>{dragging && <TaskCardBody task={dragging} />}</DragOverlay>
-            </DndContext>
+            {/* Pembungkus agar DragOverlay (position: fixed) tidak terkena margin space-y. */}
+            <div>
+              <DndContext
+                sensors={sensors}
+                onDragStart={({ active }) => setDragging(board.tasks.find((t) => t.id === active.id))}
+                onDragCancel={() => setDragging(null)}
+                onDragEnd={handleDragEnd}
+              >
+                <div className="flex items-start gap-4 overflow-x-auto pb-4">
+                  {STATUSES.map((s) => (
+                    <TaskColumn
+                      key={s.value}
+                      status={s.value}
+                      title={s.label}
+                      tasks={board.tasks.filter((t) => t.status === s.value)}
+                      canDrag={canDrag}
+                      onOpen={(task) => setOpenId(task.id)}
+                    />
+                  ))}
+                </div>
+                <DragOverlay>{dragging && <TaskCardBody task={dragging} />}</DragOverlay>
+              </DndContext>
+            </div>
           </>
         )}
-
-        {openId && (
-          <TaskDetailModal
-            taskId={openId}
-            isHead={board.isHead}
-            userId={user?.id}
-            onClose={() => setOpenId((current) => (current === openId ? null : current))}
-            onChanged={reload}
-            onEdit={(task) => {
-              setOpenId(null);
-              setForm({ task });
-            }}
-          />
-        )}
-        {form && board.isHead && (
-          <TaskFormModal
-            task={form.task}
-            members={board.members}
-            onClose={() => setForm((current) => (current === form ? null : current))}
-            onSaved={() => {
-              setForm((current) => (current === form ? null : current));
-              reload();
-            }}
-          />
-        )}
       </div>
+
+      {openId && (
+        <TaskDetailModal
+          taskId={openId}
+          isHead={board.isHead}
+          userId={user?.id}
+          onClose={() => setOpenId((current) => (current === openId ? null : current))}
+          onChanged={reload}
+          onEdit={(task) => {
+            setOpenId(null);
+            setForm({ task });
+          }}
+        />
+      )}
+      {form && board.isHead && (
+        <TaskFormModal
+          task={form.task}
+          members={board.members}
+          onClose={() => setForm((current) => (current === form ? null : current))}
+          onSaved={() => {
+            setForm((current) => (current === form ? null : current));
+            reload();
+          }}
+        />
+      )}
     </Wrapper>
   );
 }
