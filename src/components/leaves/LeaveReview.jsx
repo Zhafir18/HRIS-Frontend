@@ -150,12 +150,8 @@ export default function LeaveReview({ scope }) {
               </TR>
             ))
           ) : (
-            <EmptyRow colSpan={7}>
-              {loading
-                ? "Loading…"
-                : status
-                  ? "No leave requests match this filter."
-                  : "No leave requests yet."}
+            <EmptyRow colSpan={7} loading={loading}>
+              {status ? "No leave requests match this filter." : "No leave requests yet."}
             </EmptyRow>
           )}
         </TBody>

@@ -152,7 +152,7 @@ export default function Offices() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={4}>No offices yet.</EmptyRow>
+              <EmptyRow colSpan={4} loading={loading}>No offices yet.</EmptyRow>
             )}
           </TBody>
         </TableWrapper>

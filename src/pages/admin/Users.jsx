@@ -209,8 +209,8 @@ export default function Users() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={4}>
-                {loading ? "Loading users…" : "No users match your search."}
+              <EmptyRow colSpan={4} loading={loading}>
+                No users match your search.
               </EmptyRow>
             )}
           </TBody>

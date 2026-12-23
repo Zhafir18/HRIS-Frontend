@@ -146,8 +146,8 @@ export default function Holidays() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={3}>
-                {loading ? "Loading…" : `No holidays in ${year} yet. Add them so they are not counted as leave.`}
+              <EmptyRow colSpan={3} loading={loading}>
+                No holidays in {year} yet. Add them so they are not counted as leave.
               </EmptyRow>
             )}
           </TBody>

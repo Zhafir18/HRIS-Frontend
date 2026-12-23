@@ -72,8 +72,8 @@ export default function Salary() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={4}>
-                {loading ? "Loading…" : "No salary records yet."}
+              <EmptyRow colSpan={4} loading={loading}>
+                No salary records yet.
               </EmptyRow>
             )}
           </TBody>

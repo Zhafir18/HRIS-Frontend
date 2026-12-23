@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
-import { useEffect, useState } from "react";
 import useUserStore from "../../store/UserStore";
+import PageLoader from "../../components/ui/PageLoader";
 import Forbidden from "../Forbidden";
 
 /**
@@ -9,22 +9,10 @@ import Forbidden from "../Forbidden";
  */
 export default function AdminLayout() {
   const user = useUserStore((state) => state.user);
-  const [isChecking, setIsChecking] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsChecking(false), 100);
-    return () => clearTimeout(timer);
-  }, [user]);
-
+  const hasChecked = useUserStore((state) => state.hasChecked);
   const isAdmin = user?.role?.name === "Admin";
 
-  if (isChecking) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <span className="h-7 w-7 animate-spin rounded-full border-2 border-ink-200 border-t-brand-600" />
-      </div>
-    );
-  }
+  if (!user && !hasChecked) return <PageLoader />;
 
   return isAdmin ? <Outlet /> : <Forbidden />;
 }

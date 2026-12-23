@@ -39,7 +39,7 @@ export default function Wrapper({ children }) {
         />
 
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {children}
+          <div className="animate-page-in">{children}</div>
 
           <p className="mt-10 border-t border-ink-200 pt-4 text-xs text-ink-400">
             © {new Date().getFullYear()} HRIS Portal

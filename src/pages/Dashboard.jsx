@@ -7,6 +7,7 @@ import useAttendanceStore from "../store/AttendanceStore";
 import useUserStore from "../store/UserStore";
 import PageHeader from "../components/ui/PageHeader";
 import { CardHeader } from "../components/ui/Card";
+import Skeleton from "../components/ui/Skeleton";
 
 const STAT_ICONS = {
   employees:
@@ -34,7 +35,7 @@ function StatCard({ label, value, icon, tone }) {
         </span>
       </div>
       <p className="mt-3 text-2xl font-semibold tabular-nums tracking-tight text-ink-900">
-        {value}
+        {value === null ? <Skeleton className="my-1 h-6 w-12" /> : value}
       </p>
     </div>
   );
@@ -47,12 +48,7 @@ export default function Dashboard() {
   const fetchDashboard = useAttendanceStore((state) => state.fetchDashboard);
   const getMe = useUserStore((state) => state.getMe);
 
-  const [dashboardStats, setDashboardStats] = useState({
-    totalEmployees: 0,
-    presentToday: 0,
-    onLeave: 0,
-    lateArrival: 0,
-  });
+  const [dashboardStats, setDashboardStats] = useState(null); // null while loading
 
   const isAdmin = user?.role?.name === "Admin";
 
@@ -80,6 +76,7 @@ export default function Dashboard() {
           setDashboardStats(res.data.data);
         }
       } catch (error) {
+        setDashboardStats({});
         console.log(error);
       }
     };
@@ -87,28 +84,30 @@ export default function Dashboard() {
     fetchAdminStats();
   }, [isAdmin]);
 
+  const statValue = (key) => (dashboardStats ? dashboardStats[key] || 0 : null);
+
   const stats = [
     {
       label: "Total employees",
-      value: dashboardStats.totalEmployees || 0,
+      value: statValue("totalEmployees"),
       icon: STAT_ICONS.employees,
       tone: "bg-brand-50 text-brand-600",
     },
     {
       label: "Present today",
-      value: dashboardStats.presentToday || 0,
+      value: statValue("presentToday"),
       icon: STAT_ICONS.present,
       tone: "bg-emerald-50 text-emerald-600",
     },
     {
       label: "On leave",
-      value: dashboardStats.onLeave || 0,
+      value: statValue("onLeave"),
       icon: STAT_ICONS.leave,
       tone: "bg-amber-50 text-amber-600",
     },
     {
       label: "Late arrivals",
-      value: dashboardStats.lateArrival || 0,
+      value: statValue("lateArrival"),
       icon: STAT_ICONS.late,
       tone: "bg-rose-50 text-rose-600",
     },

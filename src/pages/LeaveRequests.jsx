@@ -156,8 +156,8 @@ export default function LeaveRequests() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={6}>
-                {loading ? "Loading…" : "You have no leave requests yet."}
+              <EmptyRow colSpan={6} loading={loading}>
+                You have no leave requests yet.
               </EmptyRow>
             )}
           </TBody>
