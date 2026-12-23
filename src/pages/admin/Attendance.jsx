@@ -8,6 +8,7 @@ import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 import { resolveAssetUrl } from "../../api/config";
+import LocationMap from "../../components/dashboard/LocationMap";
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-white px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
@@ -22,6 +23,7 @@ export default function Attendance() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [selectedLocation, setSelectedLocation] = useState(null);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
 
   useEffect(() => {
@@ -67,8 +69,13 @@ export default function Attendance() {
     return `data:image/jpeg;base64,${src}`;
   };
 
-  const handleViewPhoto = (photo) => {
-    setSelectedPhoto(formatImageSrc(photo));
+  const handleViewPhoto = (att) => {
+    setSelectedPhoto(formatImageSrc(att.face_recognition));
+    setSelectedLocation(
+      att.latitude != null && att.longitude != null
+        ? { latitude: att.latitude, longitude: att.longitude }
+        : null,
+    );
     setIsPhotoModalOpen(true);
   };
 
@@ -143,6 +150,7 @@ export default function Attendance() {
             <TH>Check in</TH>
             <TH>Check out</TH>
             <TH>Status</TH>
+            <TH>Lokasi</TH>
             <TH className="text-right">Photo</TH>
           </THead>
           <TBody>
@@ -177,12 +185,24 @@ export default function Attendance() {
                   <TD>
                     <StatusBadge status={att.status} />
                   </TD>
+                  <TD className="max-w-[14rem]">
+                    {att.latitude != null && att.longitude != null ? (
+                      <LocationMap
+                        latitude={att.latitude}
+                        longitude={att.longitude}
+                        height="h-20"
+                        className="space-y-1"
+                      />
+                    ) : (
+                      <span className="text-xs text-ink-400">—</span>
+                    )}
+                  </TD>
                   <TD>
                     <div className="flex justify-end">
                       {att.face_recognition ? (
                         <button
                           type="button"
-                          onClick={() => handleViewPhoto(att.face_recognition)}
+                          onClick={() => handleViewPhoto(att)}
                           className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-ink-200 transition-shadow hover:ring-2 hover:ring-brand-400"
                           aria-label="View attendance photo"
                         >
@@ -200,7 +220,7 @@ export default function Attendance() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={6}>
+              <EmptyRow colSpan={7}>
                 {loading
                   ? "Loading logs…"
                   : "No attendance records match these filters."}
@@ -219,8 +239,8 @@ export default function Attendance() {
         <Modal
           isOpen={isPhotoModalOpen}
           onClose={() => setIsPhotoModalOpen(false)}
-          title="Attendance photo"
-          description="Captured by the employee's camera at check-in."
+          title="Attendance details"
+          description="Foto dan lokasi untuk record absensi ini."
           maxWidth="max-w-lg"
         >
           {selectedPhoto && (
@@ -229,6 +249,19 @@ export default function Attendance() {
               alt="Attendance evidence"
               className="w-full rounded-lg border border-ink-200"
             />
+          )}
+
+          {selectedLocation && (
+            <LocationMap
+              latitude={selectedLocation.latitude}
+              longitude={selectedLocation.longitude}
+            />
+          )}
+
+          {!selectedPhoto && !selectedLocation && (
+            <p className="text-sm text-ink-500">
+              Record ini tidak memiliki foto atau lokasi.
+            </p>
           )}
         </Modal>
       </div>

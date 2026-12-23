@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import LocationMap from "./LocationMap";
+import { resolveAssetUrl } from "../../api/config";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -181,6 +183,25 @@ export default function AttendanceCalendar({ attendance = [] }) {
               </span>
             </div>
           </div>
+
+          {selectedRecord.face_recognition && (
+            <img
+              src={resolveAssetUrl(selectedRecord.face_recognition)}
+              alt={`Foto absensi ${selectedDay} ${monthLabel}`}
+              className="mt-3 h-32 w-full rounded-lg border border-ink-700 object-cover"
+            />
+          )}
+
+          {selectedRecord.latitude != null && selectedRecord.longitude != null && (
+            <div className="mt-3">
+              <p className="mb-1.5 text-ink-400">Lokasi</p>
+              <LocationMap
+                latitude={selectedRecord.latitude}
+                longitude={selectedRecord.longitude}
+                height="h-40"
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

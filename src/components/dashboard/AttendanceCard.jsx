@@ -1,8 +1,10 @@
 import AttendanceSummary from "./AttendanceSummary";
+import LocationMap from "./LocationMap";
 import Button from "../ui/Button";
 import { useState, useEffect } from "react";
 import UploadModal from "./UploadModal";
 import useAttendanceStore from "../../store/AttendanceStore";
+import { resolveAssetUrl } from "../../api/config";
 import Swal from "sweetalert2";
 
 const getBrowserLocation = () =>
@@ -200,24 +202,22 @@ export default function AttendanceCard({ data }) {
 
       {todayAttendance?.latitude != null && todayAttendance?.longitude != null && (
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-ink-900">Login location</h3>
-          <div className="overflow-hidden rounded-lg border border-ink-200">
-            <iframe
-              title="Check-in location map"
-              src={`https://www.google.com/maps?q=${encodeURIComponent(`${todayAttendance.latitude},${todayAttendance.longitude}`)}&output=embed`}
-              className="h-64 w-full"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </div>
-          <a
-            href={`https://www.google.com/maps?q=${encodeURIComponent(`${todayAttendance.latitude},${todayAttendance.longitude}`)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-brand-700 hover:underline"
-          >
-            Open in Google Maps
-          </a>
+          <h3 className="text-sm font-semibold text-ink-900">Lokasi absensi</h3>
+          <LocationMap
+            latitude={todayAttendance.latitude}
+            longitude={todayAttendance.longitude}
+          />
+        </section>
+      )}
+
+      {todayAttendance?.face_recognition && (
+        <section className="space-y-2">
+          <h3 className="text-sm font-semibold text-ink-900">Foto absensi</h3>
+          <img
+            src={resolveAssetUrl(todayAttendance.face_recognition)}
+            alt="Foto saat absensi"
+            className="h-40 w-full rounded-lg border border-ink-200 object-cover"
+          />
         </section>
       )}
 
