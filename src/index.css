@@ -55,3 +55,7 @@
   background: rgb(var(--color-surface));
   color: rgb(var(--color-ink-800));
 }
+
+.theme-switching * {
+  transition: none !important;
+}

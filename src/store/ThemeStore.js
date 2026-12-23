@@ -7,7 +7,12 @@ const useThemeStore = create((set, get) => ({
 
   toggleTheme: () => {
     const isDark = !get().isDark;
-    document.documentElement.classList.toggle("dark", isDark);
+    const root = document.documentElement;
+    // Without this, elements with a color transition lag behind the page.
+    root.classList.add("theme-switching");
+    root.classList.toggle("dark", isDark);
+    window.getComputedStyle(document.body).getPropertyValue("color");
+    setTimeout(() => root.classList.remove("theme-switching"), 1);
     try {
       localStorage.setItem("theme", isDark ? "dark" : "light");
     } catch {
