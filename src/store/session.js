@@ -1,0 +1,25 @@
+import useAdminStore from "./AdminStore";
+import useAttendanceStore from "./AttendanceStore";
+import useAuthStore from "./AuthStore";
+import useLeaveStore from "./LeaveStore";
+import useNotificationStore from "./NotificationStore";
+import useSalaryStore from "./SalaryStore";
+import useTaskStore from "./TaskStore";
+import useUserStore from "./UserStore";
+
+// Logging out does not reload the page, so whatever the previous account
+// loaded must be dropped before the next one signs in.
+export const resetSession = () => {
+  useNotificationStore.getState().disconnectSocket();
+  useTaskStore.getState().clearBoard();
+  [
+    useAdminStore,
+    useAttendanceStore,
+    useAuthStore,
+    useLeaveStore,
+    useNotificationStore,
+    useSalaryStore,
+    useTaskStore,
+    useUserStore,
+  ].forEach((store) => store.setState(store.getInitialState(), true));
+};

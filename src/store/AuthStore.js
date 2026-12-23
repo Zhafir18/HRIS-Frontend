@@ -21,12 +21,9 @@ const useAuthStore = create((set) => ({
   },
 
   logout: async () => {
-    try {
-      await api.post("/auth/logout");
-      localStorage.removeItem("access_token");
-    } finally {
-      set({ user: null });
-    }
+    // The login page clears the remaining session data once it is on screen.
+    await api.post("/auth/logout");
+    localStorage.removeItem("access_token");
   },
 
   forgotPassword: async (email) => {

@@ -1,5 +1,6 @@
 import useAuthStore from "../store/AuthStore";
 import useUserStore from "../store/UserStore";
+import { resetSession } from "../store/session";
 import { useNavigate, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Button from "../components/ui/Button";
@@ -19,8 +20,12 @@ export default function Login() {
   const user = useUserStore((state) => state.user);
 
   useEffect(() => {
-    if (user) {
+    if (!user) return;
+    if (localStorage.getItem("access_token")) {
       navigate("/dashboard");
+    } else {
+      // Just signed out: the user in memory belongs to the finished session.
+      resetSession();
     }
   }, [user, navigate]);
 

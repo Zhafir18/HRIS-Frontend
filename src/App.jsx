@@ -21,6 +21,7 @@ import { useEffect } from "react";
 
 function App() {
   const getMe = useUserStore((state) => state.getMe);
+  const userId = useUserStore((state) => state.user?.id);
 
   useEffect(() => {
     getMe().catch(() => {
@@ -53,7 +54,8 @@ function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      <ChatWidget />
+      {/* A new account must not see the previous one's conversation. */}
+      <ChatWidget key={userId ?? "guest"} />
     </BrowserRouter>
   );
 }
