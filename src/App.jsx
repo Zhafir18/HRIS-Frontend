@@ -15,6 +15,7 @@ import { useEffect } from "react";
 import useUserStore from "./store/UserStore";
 
 import LeaveRequests from "./pages/LeaveRequests";
+import Tasks from "./pages/Tasks";
 import ManageLeaves from "./pages/admin/ManageLeaves";
 import Salary from "./pages/Salary";
 import ManageSalary from "./pages/admin/ManageSalary";
@@ -38,6 +39,7 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leave-requests" element={<LeaveRequests />} />
+        <Route path="/tasks" element={<Tasks />} />
         <Route path="/admin/attendance" element={<AttendanceLogs />} />
         <Route path="/admin/users" element={<Users />} />
         <Route path="/admin/roles" element={<Roles />} />
