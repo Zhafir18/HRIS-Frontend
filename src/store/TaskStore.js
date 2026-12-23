@@ -99,6 +99,17 @@ const useTaskStore = create((set, get) => ({
   addComment: async (id, body) => {
     await api.post(`/tasks/${id}/comments`, { body });
   },
+
+  fetchAttachment: async (id, attachmentId, signal) =>
+    (await api.get(`/tasks/${id}/attachments/${attachmentId}`, { signal })).data.data,
+
+  uploadAttachment: async (id, file_name, data) => {
+    await api.post(`/tasks/${id}/attachments`, { file_name, data });
+  },
+
+  deleteAttachment: async (id, attachmentId) => {
+    await api.delete(`/tasks/${id}/attachments/${attachmentId}`);
+  },
 }));
 
 export default useTaskStore;

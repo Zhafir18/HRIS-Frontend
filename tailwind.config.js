@@ -57,6 +57,10 @@ export default {
           from: { opacity: "0", transform: "scale(0.98) translateY(4px)" },
           to: { opacity: "1", transform: "scale(1) translateY(0)" },
         },
+        "slide-in-right": {
+          from: { transform: "translateX(100%)" },
+          to: { transform: "translateX(0)" },
+        },
         "slide-down": {
           from: { opacity: "0", transform: "translateY(-4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
@@ -65,6 +69,7 @@ export default {
       animation: {
         "fade-in": "fade-in 160ms ease-out",
         "scale-in": "scale-in 160ms ease-out",
+        "slide-in-right": "slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1)",
         "slide-down": "slide-down 140ms ease-out",
       },
     },

@@ -39,6 +39,7 @@ export default function TaskCard({ task, draggable, onOpen }) {
       {...attributes}
       {...listeners}
       aria-disabled={false}
+      data-task-id={task.id}
       onClick={() => onOpen(task)}
       onKeyDown={(e) => e.key === "Enter" && onOpen(task)}
       className={`rounded-lg ${draggable ? "cursor-grab" : "cursor-pointer"} ${isDragging ? "opacity-40" : ""}`}
