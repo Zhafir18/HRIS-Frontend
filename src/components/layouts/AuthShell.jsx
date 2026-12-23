@@ -1,11 +1,27 @@
+import { useLayoutEffect } from "react";
+import useThemeStore from "../../store/ThemeStore";
 import ThemeToggle from "../ui/ThemeToggle";
 import DayScene from "./DayScene";
 
 /**
  * AuthShell — layout shared by the login, register and reset screens.
  * The scene follows the time of day: beside the form on desktop, above it on phones.
+ * From sunset to dawn it moves to the right and the page is dark.
  */
 export default function AuthShell({ title, subtitle, children, footer }) {
+  const showSignInTheme = useThemeStore((state) => state.showSignInTheme);
+  const showAppTheme = useThemeStore((state) => state.showAppTheme);
+
+  // Before paint, so neither this page nor the next one flashes the wrong theme.
+  useLayoutEffect(() => {
+    showSignInTheme();
+    const timer = setInterval(showSignInTheme, 1000);
+    return () => {
+      clearInterval(timer);
+      showAppTheme();
+    };
+  }, [showSignInTheme, showAppTheme]);
+
   return (
     <div className="min-h-screen bg-ink-50 lg:grid lg:grid-cols-2">
       <DayScene />

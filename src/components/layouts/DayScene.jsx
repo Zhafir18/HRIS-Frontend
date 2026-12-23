@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { skyAt } from "./daySky";
+import { isEvening, skyAt } from "./daySky";
 
 // [x, width, height]; every building stands on the bottom edge.
 const FAR = [
@@ -56,7 +56,9 @@ export default function DayScene() {
 
   return (
     <aside
-      className="light relative h-52 overflow-hidden text-white lg:sticky lg:top-0 lg:h-screen"
+      className={`light relative h-52 overflow-hidden text-white lg:sticky lg:top-0 lg:h-screen ${
+        isEvening(now) ? "lg:order-last" : ""
+      }`}
       style={{ background: sky.background }}
     >
       <div aria-hidden="true" className="absolute inset-0">

@@ -8,10 +8,18 @@ const SKIES = {
   dusk: "linear-gradient(to bottom, #232f57 0%, #64487f 48%, #dd8064 78%, #f2b27c 100%)",
 };
 
+// The sign-in pages turn dark and move the scene to the right in these hours.
+// index.html repeats them, because it runs before this file is loaded.
+const EVENING_START = 17;
+const EVENING_END = 5;
+
+export const isEvening = (date) =>
+  date.getHours() >= EVENING_START || date.getHours() < EVENING_END;
+
 const phaseAt = (hour) => {
-  if (hour < 5 || hour >= 18.75) return "night";
+  if (hour < EVENING_END || hour >= 18.75) return "night";
   if (hour < 7) return "dawn";
-  return hour < 16.5 ? "day" : "dusk";
+  return hour < EVENING_START ? "day" : "dusk";
 };
 
 const greetingAt = (hour) => {
