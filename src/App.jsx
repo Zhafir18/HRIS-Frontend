@@ -12,6 +12,7 @@ import Departments from "./pages/admin/Departments";
 import Offices from "./pages/admin/Offices";
 import LeaveRequests from "./pages/LeaveRequests";
 import Tasks from "./pages/Tasks";
+import TeamAttendance from "./pages/TeamAttendance";
 import TeamLeaves from "./pages/TeamLeaves";
 import Holidays from "./pages/admin/Holidays";
 import ManageLeaves from "./pages/admin/ManageLeaves";
@@ -40,6 +41,7 @@ function App() {
         <Route path="/reset-password/:token" element={<ResetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/leave-requests" element={<LeaveRequests />} />
+        <Route path="/team-attendance" element={<TeamAttendance />} />
         <Route path="/team-leaves" element={<TeamLeaves />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/salary" element={<Salary />} />
