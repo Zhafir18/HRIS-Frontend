@@ -66,7 +66,7 @@ export default function Departments() {
   const handleDelete = async (id) => {
     const result = await Swal.fire({
       title: "Are you sure?",
-      text: "Users in this department will lose their association!",
+      text: "A department that still has users or tasks cannot be deleted. Deletion cannot be undone.",
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Yes, delete it!",

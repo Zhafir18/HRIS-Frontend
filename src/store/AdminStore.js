@@ -24,8 +24,8 @@ const useAdminStore = create((set) => ({
       set({ 
         users: {
             items: res.data.data || [],
-            total: res.data.total || 0,
-            totalPages: res.data.totalPages || 1
+            total: res.data.meta?.total || 0,
+            totalPages: res.data.meta?.totalPages || 1
         }
       });
     } finally {
@@ -130,8 +130,8 @@ const useAdminStore = create((set) => ({
       set({ 
         allAttendance: {
             items: res.data.data || [],
-            total: res.data.total || 0,
-            totalPages: res.data.totalPages || 1
+            total: res.data.meta?.total || 0,
+            totalPages: res.data.meta?.totalPages || 1
         }
       });
     } finally {

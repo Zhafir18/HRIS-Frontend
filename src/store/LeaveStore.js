@@ -21,8 +21,8 @@ const useLeaveStore = create((set) => ({
       set({ 
         myLeaves: {
           items: res.data.data || [],
-          total: res.data.total || 0,
-          totalPages: res.data.totalPages || 1
+          total: res.data.meta?.total || 0,
+          totalPages: res.data.meta?.totalPages || 1
         }
       });
     } finally {
@@ -46,8 +46,8 @@ const useLeaveStore = create((set) => ({
       set({ 
         adminLeaves: {
           items: res.data.data || [],
-          total: res.data.total || 0,
-          totalPages: res.data.totalPages || 1
+          total: res.data.meta?.total || 0,
+          totalPages: res.data.meta?.totalPages || 1
         }
       });
     } finally {
