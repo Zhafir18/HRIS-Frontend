@@ -204,19 +204,19 @@ export default function AttendanceCard({ data }) {
           <div className="overflow-hidden rounded-lg border border-ink-200">
             <iframe
               title="Check-in location map"
-              src={`https://www.google.com/maps?q=${encodeURIComponent(`${todayAttendance.latitude},${todayAttendance.longitude}`)}&output=embed`}
+              src={`https://www.openstreetmap.org/export/embed.html?marker=${todayAttendance.latitude}%2C${todayAttendance.longitude}&zoom=16`}
               className="h-64 w-full"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>
           <a
-            href={`https://www.google.com/maps?q=${encodeURIComponent(`${todayAttendance.latitude},${todayAttendance.longitude}`)}`}
+            href={`https://www.openstreetmap.org/?mlat=${todayAttendance.latitude}&mlon=${todayAttendance.longitude}#map=16/${todayAttendance.latitude}/${todayAttendance.longitude}`}
             target="_blank"
             rel="noreferrer"
             className="text-xs text-brand-700 hover:underline"
           >
-            Open in Google Maps
+            Open in OpenStreetMap
           </a>
         </section>
       )}

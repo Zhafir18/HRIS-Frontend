@@ -23,6 +23,7 @@ export default function Attendance() {
   const itemsPerPage = 10;
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false);
+  const [selectedAttendance, setSelectedAttendance] = useState(null);
 
   useEffect(() => {
     fetchUsers();
@@ -67,8 +68,9 @@ export default function Attendance() {
     return `data:image/jpeg;base64,${src}`;
   };
 
-  const handleViewPhoto = (photo) => {
-    setSelectedPhoto(formatImageSrc(photo));
+  const handleViewPhoto = (attendance) => {
+    setSelectedPhoto(formatImageSrc(attendance.face_recognition));
+    setSelectedAttendance(attendance);
     setIsPhotoModalOpen(true);
   };
 
@@ -182,7 +184,7 @@ export default function Attendance() {
                       {att.face_recognition ? (
                         <button
                           type="button"
-                          onClick={() => handleViewPhoto(att.face_recognition)}
+                          onClick={() => handleViewPhoto(att)}
                           className="h-8 w-8 overflow-hidden rounded-full ring-1 ring-ink-200 transition-shadow hover:ring-2 hover:ring-brand-400"
                           aria-label="View attendance photo"
                         >
@@ -229,6 +231,28 @@ export default function Attendance() {
               alt="Attendance evidence"
               className="w-full rounded-lg border border-ink-200"
             />
+          )}
+          {selectedAttendance?.latitude != null && selectedAttendance?.longitude != null && (
+            <section className="mt-4 space-y-2">
+              <h3 className="text-sm font-semibold text-ink-900">Attendance location</h3>
+              <div className="overflow-hidden rounded-lg border border-ink-200">
+                <iframe
+                  title="Attendance location map"
+                  src={`https://www.openstreetmap.org/export/embed.html?marker=${selectedAttendance.latitude}%2C${selectedAttendance.longitude}&zoom=16`}
+                  className="h-64 w-full"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+              <a
+                href={`https://www.openstreetmap.org/?mlat=${selectedAttendance.latitude}&mlon=${selectedAttendance.longitude}#map=16/${selectedAttendance.latitude}/${selectedAttendance.longitude}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-brand-700 hover:underline"
+              >
+                Open in OpenStreetMap
+              </a>
+            </section>
           )}
         </Modal>
       </div>
