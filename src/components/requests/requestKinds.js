@@ -28,6 +28,7 @@ export const REQUEST_KINDS = {
   overtime: {
     path: "/overtime",
     name: "overtime",
+    canWithdraw: true, // an Admin may take back an approval
     emptyText: "No overtime requests yet.",
     columns: ["Date", "Time", "Hours"],
     details: (row) => [
