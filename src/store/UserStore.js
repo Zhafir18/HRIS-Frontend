@@ -3,6 +3,7 @@ import api from "../api/axios";
 
 const userStore = create((set) => ({
   user: null,
+  hasChecked: false, // true once the server has said who is signed in
 
   setUser: (user) => set({ user }),
 
@@ -14,10 +15,10 @@ const userStore = create((set) => ({
   getMe: async () => {
     try {
       const res = await api.get("/users/me");
-      set({ user: res.data.data || res.data });
+      set({ user: res.data.data || res.data, hasChecked: true });
       return res.data.data || res.data;
     } catch (error) {
-      set({ user: null });
+      set({ user: null, hasChecked: true });
       throw error;
     }
   },

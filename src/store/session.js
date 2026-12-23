@@ -22,4 +22,6 @@ export const resetSession = () => {
     useTaskStore,
     useUserStore,
   ].forEach((store) => store.setState(store.getInitialState(), true));
+  // Known to be signed out, so admin pages do not wait for an answer.
+  useUserStore.setState({ hasChecked: true });
 };

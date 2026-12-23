@@ -88,6 +88,30 @@ export default {
           from: { transform: "translateX(100%)" },
           to: { transform: "translateX(0)" },
         },
+        rise: {
+          from: { opacity: "0", transform: "translateY(12px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        shake: {
+          "20%, 60%": { transform: "translateX(-5px)" },
+          "40%, 80%": { transform: "translateX(5px)" },
+        },
+        sunrise: {
+          from: { transform: "translateY(45vh)" },
+          to: { transform: "translateY(0)" },
+        },
+        "build-up": {
+          from: { transform: "translateY(180px)" },
+          to: { transform: "translateY(0)" },
+        },
+        "fade-low": {
+          "0%, 100%": { opacity: "0.9" },
+          "50%": { opacity: "0.25" },
+        },
+        breathe: {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(0.92)" },
+        },
         "slide-down": {
           from: { opacity: "0", transform: "translateY(-4px)" },
           to: { opacity: "1", transform: "translateY(0)" },
@@ -98,6 +122,17 @@ export default {
         "scale-in": "scale-in 160ms ease-out",
         "slide-in-right": "slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1)",
         "slide-down": "slide-down 140ms ease-out",
+        // "backwards" only: a lasting transform would trap fixed dialogs inside.
+        rise: "rise 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
+        "page-in": "rise 280ms cubic-bezier(0.16, 1, 0.3, 1)",
+        shake: "shake 360ms ease-in-out",
+        sunrise: "sunrise 1800ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
+        "build-up": "build-up 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards",
+        "windows-on": "fade-in 700ms ease-out 1100ms backwards",
+        window: "fade-low 7s ease-in-out infinite",
+        twinkle: "fade-low 4s ease-in-out infinite",
+        tick: "fade-low 2s ease-in-out infinite",
+        breathe: "breathe 1.4s ease-in-out infinite",
       },
     },
   },

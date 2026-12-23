@@ -50,6 +50,64 @@
   }
 }
 
+/* One light band crosses all placeholders on the page together. */
+.skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 40%,
+      rgb(var(--color-surface) / 0.7) 50%,
+      transparent 60%
+    )
+    rgb(var(--color-ink-100));
+  background-size: 200vw 100%;
+  background-attachment: fixed;
+  animation: skeleton 1.6s linear infinite;
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -100vw 0;
+  }
+}
+
+.loading-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.loading-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0 60% 0 0;
+  border-radius: inherit;
+  @apply bg-brand-600;
+  animation: loading-bar 1.2s ease-in-out infinite;
+}
+
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* Spinners keep turning: they are the only sign that something is happening. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
 /* SweetAlert2 brings its own white popup. */
 .dark .swal2-popup {
   background: rgb(var(--color-surface));

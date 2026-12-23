@@ -203,10 +203,8 @@ export default function Attendance() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={6}>
-                {loading
-                  ? "Loading logs…"
-                  : "No attendance records match these filters."}
+              <EmptyRow colSpan={6} loading={loading}>
+                No attendance records match these filters.
               </EmptyRow>
             )}
           </TBody>

@@ -161,7 +161,7 @@ export default function Departments() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={3}>No departments yet.</EmptyRow>
+              <EmptyRow colSpan={3} loading={loading}>No departments yet.</EmptyRow>
             )}
           </TBody>
         </TableWrapper>

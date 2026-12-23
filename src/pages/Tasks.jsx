@@ -5,6 +5,7 @@ import Wrapper from "../components/layouts/Wrapper";
 import Button from "../components/ui/Button";
 import PageHeader from "../components/ui/PageHeader";
 import TaskColumn from "../components/tasks/TaskColumn";
+import BoardSkeleton from "../components/tasks/BoardSkeleton";
 import { TaskCardBody } from "../components/tasks/TaskCard";
 import TaskFormModal from "../components/tasks/TaskFormModal";
 import TaskDetailPanel from "../components/tasks/TaskDetailPanel";
@@ -118,13 +119,13 @@ export default function Tasks() {
             <p>Could not load the board: {error}</p>
             <Button variant="secondary" onClick={reload}>Retry</Button>
           </div>
+        ) : !board.department && (loading || !user) ? (
+          <BoardSkeleton />
         ) : !board.department ? (
           <p className="surface px-5 py-12 text-center text-sm text-ink-500">
-            {loading || !user
-              ? "Loading…"
-              : isAdmin
-                ? "Choose a department to see its board."
-                : "You are not in a department yet. Please contact your admin."}
+            {isAdmin
+              ? "Choose a department to see its board."
+              : "You are not in a department yet. Please contact your admin."}
           </p>
         ) : (
           <>

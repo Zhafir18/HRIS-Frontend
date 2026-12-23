@@ -151,7 +151,7 @@ export default function Roles() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={2}>No roles yet.</EmptyRow>
+              <EmptyRow colSpan={2} loading={loading}>No roles yet.</EmptyRow>
             )}
           </TBody>
         </TableWrapper>

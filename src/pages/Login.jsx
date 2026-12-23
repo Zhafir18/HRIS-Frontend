@@ -13,7 +13,18 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSlow, setIsSlow] = useState(false);
   const [error, setError] = useState("");
+
+  // The server sleeps when nobody uses it, and the first sign-in wakes it up.
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setIsSlow(true), 5000);
+    return () => {
+      clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [isLoading]);
 
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
@@ -122,8 +133,12 @@ export default function Login() {
         </div>
 
         <Button type="submit" loading={isLoading} className="w-full py-2.5">
-          Sign in
+          {isLoading ? "Signing in…" : "Sign in"}
         </Button>
+
+        <p role="status" className="text-center text-sm text-ink-500">
+          {isSlow && "Waking up the server. This can take up to a minute."}
+        </p>
       </form>
     </AuthShell>
   );

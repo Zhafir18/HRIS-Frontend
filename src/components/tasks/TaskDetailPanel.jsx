@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import SidePanel from "../ui/SidePanel";
+import Skeleton from "../ui/Skeleton";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
 import { SelectField } from "../ui/Field";
@@ -46,7 +47,13 @@ export default function TaskDetailPanel({ taskId, isHead, userId, onClose, onEdi
         {loadError ? (
           <p role="alert" className="text-sm text-rose-600">{loadError}</p>
         ) : (
-          <p role="status" className="text-sm text-ink-500">Loading…</p>
+          <div role="status" className="space-y-4">
+            <span className="sr-only">Loading</span>
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-5/6" />
+            <Skeleton className="h-28 w-full" />
+          </div>
         )}
       </SidePanel>
     );

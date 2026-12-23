@@ -54,7 +54,7 @@ export default function BalanceTable({ rows, loading, emptyText, onEdit }) {
             </TR>
           ))
         ) : (
-          <EmptyRow colSpan={onEdit ? 8 : 7}>{loading ? "Loading…" : emptyText}</EmptyRow>
+          <EmptyRow colSpan={onEdit ? 8 : 7} loading={loading}>{emptyText}</EmptyRow>
         )}
       </TBody>
     </TableWrapper>

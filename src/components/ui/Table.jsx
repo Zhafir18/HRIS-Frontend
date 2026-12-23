@@ -1,3 +1,5 @@
+import Skeleton from "./Skeleton";
+
 /**
  * Table — thin wrappers that keep every list page visually identical.
  */
@@ -35,7 +37,24 @@ export function TD({ children, className = "" }) {
   return <td className={`td ${className}`}>{children}</td>;
 }
 
-export function EmptyRow({ colSpan, children }) {
+const SKELETON_WIDTHS = ["w-3/4", "w-1/2", "w-2/3"];
+
+function LoadingRows({ colSpan }) {
+  return Array.from({ length: 5 }, (_, row) => (
+    <tr key={row}>
+      {Array.from({ length: colSpan }, (_, column) => (
+        <td key={column} className="td">
+          {row === 0 && column === 0 && <span role="status" className="sr-only">Loading</span>}
+          <Skeleton className={`my-1.5 h-3.5 min-w-[2.5rem] ${SKELETON_WIDTHS[(row + column) % 3]}`} />
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+/** Shown when a table has no rows: placeholders while loading, a message after. */
+export function EmptyRow({ colSpan, loading = false, children }) {
+  if (loading) return <LoadingRows colSpan={colSpan} />;
   return (
     <tr>
       <td colSpan={colSpan} className="px-5 py-12 text-center text-sm text-ink-400">
