@@ -12,6 +12,7 @@ const useAdminStore = create((set) => ({
     totalPages: 1,
   },
   userOptions: [], // every active user, for pickers
+  userOptionsError: "",
   roles: [],
   allAttendance: {
     items: [],
@@ -42,8 +43,13 @@ const useAdminStore = create((set) => ({
   },
 
   fetchUserOptions: async () => {
-    const res = await api.get("/users/options");
-    set({ userOptions: res.data.data || [] });
+    set({ userOptionsError: "" });
+    try {
+      const res = await api.get("/users/options");
+      set({ userOptions: res.data.data || [] });
+    } catch (err) {
+      set({ userOptionsError: errorMessage(err) });
+    }
   },
 
   createUser: async (userData) => {

@@ -10,6 +10,7 @@ export const formatDate = (value) =>
     day: "numeric",
     month: "short",
     year: "numeric",
+    timeZone: "UTC", // a calendar date, not a moment
   });
 
 export const formatDays = (count) => `${count} ${Math.abs(count) === 1 ? "day" : "days"}`;

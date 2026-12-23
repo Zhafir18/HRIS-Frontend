@@ -12,7 +12,7 @@ function Moment({ label, time, photo, place, latitude, longitude, emptyText }) {
     <section aria-label={label} className="min-w-0 space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h4 className="text-sm font-semibold text-ink-900">{label}</h4>
-        <span className="text-sm tabular-nums text-ink-600">{formatTime(time)}</span>
+        <span className="text-sm tabular-nums text-ink-600">{formatTime(time)}{time && " WIB"}</span>
       </div>
       {photo && (
         <img

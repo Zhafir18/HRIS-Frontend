@@ -5,12 +5,14 @@ import { errorMessage } from "../../store/TaskStore";
 import { wibDate } from "../attendance/workHours";
 import Badge from "../ui/Badge";
 import Modal from "../ui/Modal";
+import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
 import { LEAVE_TYPES } from "./leaveFormat";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS_AROUND = 12;
 const MAX_PER_DAY = 3;
+const NOT_LOADED = { key: "", data: null, error: "" };
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
@@ -158,7 +160,7 @@ export default function LeaveCalendar({ scope }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [departmentId, setDepartmentId] = useState("");
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState({ key: "", data: null, error: "" });
+  const [result, setResult] = useState(NOT_LOADED);
   const [openDate, setOpenDate] = useState(null);
   const closeDay = useCallback(() => setOpenDate(null), []);
 
@@ -181,6 +183,11 @@ export default function LeaveCalendar({ scope }) {
       isCurrent = false;
     };
   }, [key, version]);
+
+  const retry = () => {
+    setResult(NOT_LOADED);
+    setVersion(version + 1);
+  };
 
   const { data, error } = result.key === key ? result : { data: null, error: "" };
   const days = daysOf(month).map((date) => ({
@@ -236,14 +243,7 @@ export default function LeaveCalendar({ scope }) {
 
       {error && (
         <p role="alert" className="surface px-5 py-10 text-center text-sm text-ink-500">
-          Could not load the calendar: {error}{" "}
-          <button
-            type="button"
-            onClick={() => setVersion((value) => value + 1)}
-            className="font-medium text-brand-600 hover:underline"
-          >
-            Try again
-          </button>
+          Could not load the calendar: {error} <RetryButton onClick={retry} />
         </p>
       )}
       {!error && !data && (

@@ -8,7 +8,9 @@ export default function AttendanceFigures({ attendance }) {
     ["Leave", attendance.leave_total],
     ["Unpaid leave", attendance.unpaid_leave],
     ["Overtime hours", attendance.overtime_hours],
-  ];
+    // Working days before the first or after the last day of employment.
+    attendance.not_employed > 0 && ["Not employed", attendance.not_employed],
+  ].filter(Boolean);
 
   return (
     <section aria-label="Attendance">

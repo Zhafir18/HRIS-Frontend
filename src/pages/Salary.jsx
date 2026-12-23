@@ -6,6 +6,7 @@ import { formatCurrency } from "../components/salary/money";
 import { paymentDate, periodLabel } from "../components/salary/payslip";
 import PayslipPanel from "../components/salary/PayslipPanel";
 import Pagination from "../components/ui/Pagination";
+import RetryButton from "../components/ui/RetryButton";
 import PageHeader from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../components/ui/Table";
@@ -61,7 +62,13 @@ export default function Salary() {
               ))
             ) : (
               <EmptyRow colSpan={5} loading={list.isLoading}>
-                {list.error ? `Could not load the payslips: ${list.error}` : "No salary records yet."}
+                {list.error ? (
+                  <>
+                    Could not load the payslips: {list.error} <RetryButton onClick={list.reload} />
+                  </>
+                ) : (
+                  "No salary records yet."
+                )}
               </EmptyRow>
             )}
           </TBody>

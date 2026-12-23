@@ -17,7 +17,7 @@ export default function WorkHoursInfo() {
     <div className="rounded-lg bg-ink-50 px-4 py-3 text-sm text-ink-600">
       <p>
         Work hours <span className="font-medium tabular-nums text-ink-900">{formatHours(current)}</span>, Monday
-        to Friday. Checking in at {lateFrom(current)} or later counts as late
+        to Friday. Checking in at {lateFrom(current)} WIB or later counts as late
         {current.grace_minutes > 0 && ` (${current.grace_minutes} minutes grace)`}.
       </p>
       {upcoming && (

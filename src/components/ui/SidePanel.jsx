@@ -1,8 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef } from "react";
-import Swal from "sweetalert2";
-
-const FOCUSABLE =
-  'a[href], button:not(:disabled), input:not(:disabled):not([type="file"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+import { useId, useRef } from "react";
+import useDialogFocus from "./useDialogFocus";
 
 /**
  * SidePanel — dialog that slides in from the right, over the page.
@@ -13,49 +10,7 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
   const titleId = useId();
   const panelRef = useRef(null);
 
-  // Layout effect: focus is back before anything that opens next claims it.
-  useLayoutEffect(() => {
-    const opener = document.activeElement;
-    document.body.style.overflow = "hidden";
-    panelRef.current.focus();
-    return () => {
-      document.body.style.overflow = "";
-      const known = opener && opener !== document.body && opener.isConnected;
-      const target = known || !returnFocusSelector ? opener : document.querySelector(returnFocusSelector);
-      target?.focus();
-    };
-  }, [returnFocusSelector]);
-
-  // A focused control that gets disabled or removed drops focus on the body.
-  useEffect(() => {
-    if (document.activeElement === document.body && !Swal.isVisible()) panelRef.current.focus();
-  });
-
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (Swal.isVisible() || e.isComposing) return;
-      if (e.key === "Escape") {
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab") return;
-      const panel = panelRef.current;
-      const items = panel.querySelectorAll(FOCUSABLE);
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      const outside = !panel.contains(active);
-      if (e.shiftKey && (outside || active === first || active === panel)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (outside || active === last)) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  useDialogFocus(panelRef, onClose, returnFocusSelector);
 
   return (
     // Above the chat button (z-60), which would cover the bottom of the panel.

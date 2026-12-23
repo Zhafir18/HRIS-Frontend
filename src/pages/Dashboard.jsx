@@ -125,6 +125,7 @@ export default function Dashboard() {
             day: "numeric",
             month: "long",
             year: "numeric",
+            timeZone: "Asia/Jakarta",
           })}
         />
 

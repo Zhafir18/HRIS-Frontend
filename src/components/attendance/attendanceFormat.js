@@ -1,8 +1,9 @@
 import { resolveAssetUrl } from "../../api/config";
 
+/** Clock time of a moment, in WIB. */
 export const formatTime = (value) =>
   value
-    ? new Date(value).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(value).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })
     : "—";
 
 export const photoSrc = (src) => {

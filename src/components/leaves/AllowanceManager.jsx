@@ -94,6 +94,7 @@ export default function AllowanceManager() {
       <Modal
         isOpen={Boolean(editing)}
         onClose={closeModal}
+        isBusy={isSaving}
         title={`Annual leave for ${editing?.user.username}`}
         description={`Changes apply to ${balance?.year}.`}
       >
@@ -127,7 +128,7 @@ export default function AllowanceManager() {
             <span className="font-medium text-ink-900">{formatDays(left)}</span>
           </p>
           <div className="flex gap-2 pt-1">
-            <Button variant="secondary" className="flex-1" onClick={closeModal}>
+            <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
               Cancel
             </Button>
             <Button type="submit" loading={isSaving} className="flex-1">

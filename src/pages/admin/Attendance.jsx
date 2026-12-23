@@ -8,6 +8,7 @@ import Tabs from "../../components/ui/Tabs";
 import AttendanceRecap from "../../components/attendance/AttendanceRecap";
 import AttendanceDetail from "../../components/attendance/AttendanceDetail";
 import { formatTime, photoSrc } from "../../components/attendance/attendanceFormat";
+import RetryButton from "../../components/ui/RetryButton";
 import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
@@ -15,13 +16,16 @@ import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../componen
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
+const formatDay = (value, options) =>
+  new Date(value).toLocaleDateString("id-ID", { ...options, timeZone: "Asia/Jakarta" });
+
 const TABS = [
   { id: "logs", label: "Logs" },
   { id: "recap", label: "Monthly recap" },
 ];
 
 function AttendanceLogs() {
-  const { allAttendance, attendanceError, fetchAllAttendance, userOptions, fetchUserOptions, loading } =
+  const { allAttendance, attendanceError, fetchAllAttendance, userOptions, userOptionsError, fetchUserOptions, loading } =
     useAdminStore();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserId, setSelectedUserId] = useState("");
@@ -33,19 +37,21 @@ function AttendanceLogs() {
   const closeDetail = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
-    fetchUserOptions().catch(() => {}); // the search box still finds everyone
+    fetchUserOptions();
   }, [fetchUserOptions]);
 
-  useEffect(() => {
-    const params = {
+  const load = () =>
+    fetchAllAttendance({
       page: currentPage,
       limit: itemsPerPage,
       user_id: selectedUserId || undefined,
       date: selectedDate || undefined,
       status: selectedStatus || undefined,
       search: searchTerm || undefined,
-    };
-    fetchAllAttendance(params);
+    });
+
+  useEffect(() => {
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, searchTerm, selectedUserId, selectedDate, selectedStatus]);
 
@@ -119,12 +125,18 @@ function AttendanceLogs() {
         )}
       </div>
 
+      {userOptionsError && (
+        <p role="alert" className="text-sm text-ink-600">
+          Could not load the employees for the filter: {userOptionsError} <RetryButton onClick={fetchUserOptions} />
+        </p>
+      )}
+
       <TableWrapper>
         <THead>
           <TH>Employee</TH>
           <TH>Date</TH>
-          <TH>Check in</TH>
-          <TH>Check out</TH>
+          <TH>Check in (WIB)</TH>
+          <TH>Check out (WIB)</TH>
           <TH>Status</TH>
           <TH className="text-right">Details</TH>
         </THead>
@@ -141,7 +153,7 @@ function AttendanceLogs() {
                   </div>
                 </TD>
                 <TD className="whitespace-nowrap">
-                  {new Date(att.log_in_time).toLocaleDateString("id-ID")}
+                  {formatDay(att.log_in_time)}
                 </TD>
                 <TD className="tabular-nums">
                   {formatTime(att.log_in_time)}
@@ -175,11 +187,15 @@ function AttendanceLogs() {
             ))
           ) : (
             <EmptyRow colSpan={6} loading={loading}>
-              {attendanceError
-                ? `Could not load the attendance logs: ${attendanceError}`
-                : hasFilters
-                  ? "No attendance records match these filters."
-                  : "No attendance records yet."}
+              {attendanceError ? (
+                <>
+                  Could not load the attendance logs: {attendanceError} <RetryButton onClick={load} />
+                </>
+              ) : hasFilters ? (
+                "No attendance records match these filters."
+              ) : (
+                "No attendance records yet."
+              )}
             </EmptyRow>
           )}
         </TBody>
@@ -196,7 +212,7 @@ function AttendanceLogs() {
         isOpen={Boolean(selected)}
         onClose={closeDetail}
         title={selected?.user?.username ? `Attendance of ${selected.user.username}` : "Attendance"}
-        description={selected ? new Date(selected.log_in_time).toLocaleDateString("id-ID", { dateStyle: "full" }) : ""}
+        description={selected ? formatDay(selected.log_in_time, { dateStyle: "full" }) : ""}
         maxWidth="max-w-3xl"
       >
         {selected && <AttendanceDetail record={selected} />}

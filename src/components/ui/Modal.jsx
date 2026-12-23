@@ -1,27 +1,16 @@
-import { useEffect } from "react";
+import { useRef } from "react";
+import useDialogFocus from "./useDialogFocus";
 
-export default function Modal({ isOpen, onClose, title, description, children, maxWidth = "max-w-md" }) {
-  useEffect(() => {
-    const handleEsc = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleEsc);
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleEsc);
-    };
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+function Dialog({ onClose, title, description, children, maxWidth }) {
+  const ref = useRef(null);
+  useDialogFocus(ref, onClose);
 
   return (
+    // Above the chat button (z-60), which would cover the buttons on a phone.
     <div
-      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center p-4"
+      ref={ref}
+      tabIndex={-1}
+      className="fixed inset-0 z-[70] !mt-0 flex items-center justify-center p-4 focus-visible:ring-0 focus-visible:ring-offset-0"
       role="dialog"
       aria-modal="true"
       aria-label={typeof title === "string" ? title : undefined}
@@ -57,4 +46,11 @@ export default function Modal({ isOpen, onClose, title, description, children, m
       </div>
     </div>
   );
+}
+
+const ignore = () => {};
+
+/** Dialog in the middle of the page. While isBusy (saving) it cannot be closed. */
+export default function Modal({ isOpen, onClose, isBusy = false, maxWidth = "max-w-md", ...props }) {
+  return isOpen ? <Dialog {...props} maxWidth={maxWidth} onClose={isBusy ? ignore : onClose} /> : null;
 }

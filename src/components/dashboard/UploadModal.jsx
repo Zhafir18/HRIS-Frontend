@@ -74,6 +74,7 @@ export default function UploadModal({ isOpen, onClose, onConfirm, mode, loading 
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      isBusy={loading}
       title={`${actionLabel} with photo`}
       description="We use a photo and your location to verify attendance."
     >

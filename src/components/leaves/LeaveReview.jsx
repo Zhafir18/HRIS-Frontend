@@ -186,6 +186,7 @@ export default function LeaveReview({ scope }) {
       <Modal
         isOpen={Boolean(target)}
         onClose={closeModal}
+        isBusy={isSaving}
         title={isApproving ? "Approve leave request" : "Reject leave request"}
         description="The employee will be notified of your decision."
       >
@@ -231,7 +232,7 @@ export default function LeaveReview({ scope }) {
             />
 
             <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal}>
+              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
                 Cancel
               </Button>
               <Button

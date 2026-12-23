@@ -6,24 +6,18 @@ import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import useWorkScheduleStore from "../../store/WorkScheduleStore";
 import Button from "../ui/Button";
+import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
-import { lateFrom } from "./workHours";
+import { lateFrom, recentMonths, roundHours } from "./workHours";
 
 const MONTHS_BACK = 24;
+const NOT_LOADED = { key: "", recap: null, error: "" };
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 const monthLabel = (month) =>
   new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-
-const recentMonths = () => {
-  const now = new Date();
-  return Array.from({ length: MONTHS_BACK }, (_, i) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-  });
-};
 
 /**
  * Attendance per employee for one month, with the same figures as the Excel file.
@@ -32,10 +26,11 @@ const recentMonths = () => {
 export default function AttendanceRecap({ isTeam = false }) {
   const { departments, fetchDepartments } = useAdminStore();
   const { current, fetchSchedule } = useWorkScheduleStore();
-  const [months] = useState(recentMonths);
+  const [months] = useState(() => recentMonths(MONTHS_BACK));
   const [month, setMonth] = useState(months[0]);
   const [chosenId, setChosenId] = useState("");
-  const [result, setResult] = useState({ key: "", recap: null, error: "" });
+  const [result, setResult] = useState(NOT_LOADED);
+  const [version, setVersion] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const params = isTeam ? { month, scope: "team" } : { month, department_id: chosenId || undefined };
@@ -58,7 +53,12 @@ export default function AttendanceRecap({ isTeam = false }) {
     return () => {
       isCurrent = false;
     };
-  }, [key]);
+  }, [key, version]);
+
+  const retry = () => {
+    setResult(NOT_LOADED);
+    setVersion(version + 1);
+  };
 
   const isLoading = result.key !== key;
   const recap = isLoading ? null : result.recap;
@@ -148,12 +148,18 @@ export default function AttendanceRecap({ isTeam = false }) {
                 </TD>
                 <TD className="tabular-nums">{row.no_check_out}</TD>
                 <TD className="tabular-nums">{row.hours.toFixed(1)}</TD>
-                <TD className="tabular-nums">{Number(row.overtime_hours ?? 0).toFixed(1)}</TD>
+                <TD className="tabular-nums">{roundHours(row.overtime_hours ?? 0)}</TD>
               </TR>
             ))
           ) : (
             <EmptyRow colSpan={9} loading={isLoading}>
-              {result.error ? `Could not load the recap: ${result.error}` : "No employees in this month."}
+              {result.error ? (
+                <>
+                  Could not load the recap: {result.error} <RetryButton onClick={retry} />
+                </>
+              ) : (
+                "No employees in this month."
+              )}
             </EmptyRow>
           )}
         </TBody>
@@ -161,7 +167,7 @@ export default function AttendanceRecap({ isTeam = false }) {
 
       <p className="text-xs text-ink-500">
         Present includes late days.{" "}
-        {current && `Late now means checking in at ${lateFrom(current)} or later; `}
+        {current && `Late now means checking in at ${lateFrom(current)} WIB or later; `}
         {current ? "each" : "Each"} day is compared with the work hours of that day. Today counts once there is a
         check-in. Overtime counts approved hours. The file also has every day per employee.
       </p>

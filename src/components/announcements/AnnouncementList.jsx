@@ -1,5 +1,6 @@
 import { formatInstant } from "../attendance/workHours";
 import Badge from "../ui/Badge";
+import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
 
 /**
@@ -25,10 +26,7 @@ export default function AnnouncementList({ list, emptyText, isShort = false, ren
       <p className="px-5 py-10 text-center text-sm text-ink-500">
         {error ? (
           <>
-            Could not load the announcements: {error}{" "}
-            <button type="button" onClick={reload} className="font-medium text-brand-600 hover:underline">
-              Try again
-            </button>
+            Could not load the announcements: {error} <RetryButton onClick={reload} />
           </>
         ) : (
           emptyText

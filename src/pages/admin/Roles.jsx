@@ -15,6 +15,7 @@ export default function Roles() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedRole, setSelectedRole] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
 
@@ -36,6 +37,7 @@ export default function Roles() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
     try {
       if (selectedRole) {
         await updateRole(selectedRole.id, formData);
@@ -56,6 +58,8 @@ export default function Roles() {
         title: "Something went wrong",
         text: err.response?.data?.message || "Error saving role",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -166,6 +170,7 @@ export default function Roles() {
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          isBusy={isSaving}
           title={selectedRole ? "Edit role" : "Add role"}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -196,10 +201,11 @@ export default function Roles() {
                 variant="secondary"
                 className="flex-1"
                 onClick={() => setIsModalOpen(false)}
+                disabled={isSaving}
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={loading} className="flex-1">
+              <Button type="submit" loading={isSaving} className="flex-1">
                 {selectedRole ? "Save changes" : "Create role"}
               </Button>
             </div>

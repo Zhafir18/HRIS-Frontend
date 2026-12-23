@@ -15,3 +15,12 @@ export default async function confirmDialog({ title, text, confirmText, cancelTe
   });
   return isConfirmed;
 }
+
+/** Asks before a form with changes closes. */
+export const confirmDiscard = (title) =>
+  confirmDialog({
+    title,
+    text: "What you entered will be lost.",
+    confirmText: "Discard",
+    cancelText: "Keep editing",
+  });

@@ -7,6 +7,7 @@ import Button from "../../components/ui/Button";
 import { TextField } from "../../components/ui/Field";
 import Modal from "../../components/ui/Modal";
 import PageHeader from "../../components/ui/PageHeader";
+import RetryButton from "../../components/ui/RetryButton";
 import Skeleton from "../../components/ui/Skeleton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 import { errorMessage, formatDate } from "../../store/TaskStore";
@@ -14,7 +15,7 @@ import useWorkScheduleStore from "../../store/WorkScheduleStore";
 
 const formatGrace = (minutes) => `${minutes} ${Number(minutes) === 1 ? "minute" : "minutes"}`;
 
-function CurrentHours({ current, loading, error }) {
+function CurrentHours({ current, loading, error, onRetry }) {
   if (!current) {
     return (
       <div className="surface p-5">
@@ -22,7 +23,9 @@ function CurrentHours({ current, loading, error }) {
         {loading || !error ? (
           <Skeleton className="mt-3 h-7 w-40" />
         ) : (
-          <p className="mt-2 text-sm text-rose-600">Could not load the work hours: {error}</p>
+          <p className="mt-2 text-sm text-rose-600">
+            Could not load the work hours: {error} <RetryButton onClick={onRetry} />
+          </p>
         )}
       </div>
     );
@@ -32,7 +35,7 @@ function CurrentHours({ current, loading, error }) {
       <p className="text-sm text-ink-500">Work hours now</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight text-ink-900">{formatHours(current)}</p>
       <p className="mt-1 text-sm text-ink-600">
-        Monday to Friday, for everyone. Checking in at {lateFrom(current)} or later counts as late.
+        Monday to Friday, for everyone. Checking in at {lateFrom(current)} WIB or later counts as late.
       </p>
       {!current.effective_from && (
         <p className="mt-1 text-sm text-ink-500">These are the default hours. Nobody has changed them yet.</p>
@@ -118,14 +121,14 @@ export default function WorkHours() {
           <Button onClick={() => open(null)}>Change work hours</Button>
         </PageHeader>
 
-        <CurrentHours current={current} loading={loading} error={error} />
+        <CurrentHours current={current} loading={loading} error={error} onRetry={fetchSchedule} />
 
         <TableWrapper>
           <THead>
             <TH>From</TH>
             <TH>Hours</TH>
             <TH>Grace</TH>
-            <TH>Late from</TH>
+            <TH>Late from (WIB)</TH>
             <TH>Status</TH>
             <TH className="text-right">Actions</TH>
           </THead>
@@ -169,7 +172,7 @@ export default function WorkHours() {
               })
             ) : (
               <EmptyRow colSpan={6} loading={loading}>
-                {error ? `Could not load the changes: ${error}` : "No changes yet."}
+                {error ? "Could not load the changes." : "No changes yet."}
               </EmptyRow>
             )}
           </TBody>
@@ -178,6 +181,7 @@ export default function WorkHours() {
         <Modal
           isOpen={Boolean(form)}
           onClose={closeModal}
+          isBusy={isSaving}
           title={isEditing ? "Edit work hours" : "Change work hours"}
           description="Days before the start date keep their own hours."
         >
@@ -197,7 +201,7 @@ export default function WorkHours() {
               <div className="grid grid-cols-2 gap-3">
                 <TextField
                   id="start-time"
-                  label="Start time"
+                  label="Start time (WIB)"
                   type="time"
                   required
                   value={form.start_time}
@@ -205,7 +209,7 @@ export default function WorkHours() {
                 />
                 <TextField
                   id="end-time"
-                  label="End time"
+                  label="End time (WIB)"
                   type="time"
                   required
                   value={form.end_time}
@@ -222,14 +226,14 @@ export default function WorkHours() {
                 step={1}
                 hint={
                   form.start_time && form.grace_minutes !== ""
-                    ? `Checking in at ${lateFrom(form)} or later counts as late.`
+                    ? `Checking in at ${lateFrom(form)} WIB or later counts as late.`
                     : undefined
                 }
                 value={form.grace_minutes}
                 onChange={change("grace_minutes")}
               />
               <div className="flex gap-2 pt-1">
-                <Button variant="secondary" className="flex-1" onClick={closeModal}>
+                <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
                   Cancel
                 </Button>
                 <Button type="submit" loading={isSaving} className="flex-1">

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import api from "../api/axios";
+import { wibDate } from "../components/attendance/workHours";
 
 // GET /attendance is paginated (default limit = 10). The dashboard calendar
 // needs the whole current month, so fetch with an explicit limit and an
@@ -7,18 +8,14 @@ import api from "../api/axios";
 // `data` (array) and `meta` (total/totalPages).
 const HISTORY_LIMIT = 100;
 
-const monthRange = (date = new Date()) => {
-  const start = new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0);
-  const end = new Date(
-    date.getFullYear(),
-    date.getMonth() + 1,
-    0,
-    23,
-    59,
-    59,
-    999,
-  );
-  return { startDate: start.toISOString(), endDate: end.toISOString() };
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+// First and last moment of the current month in WIB.
+const monthRange = () => {
+  const [year, month] = wibDate().split("-").map(Number);
+  const start = Date.UTC(year, month - 1, 1) - WIB_OFFSET_MS;
+  const end = Date.UTC(year, month, 1) - WIB_OFFSET_MS - 1;
+  return { startDate: new Date(start).toISOString(), endDate: new Date(end).toISOString() };
 };
 
 const fetchHistoryRecords = async () => {

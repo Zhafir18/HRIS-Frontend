@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import { formatCurrency } from "../salary/money";
 import Button from "../ui/Button";
+import { confirmDiscard } from "../ui/confirmDialog";
 import { SelectField, TextField } from "../ui/Field";
 import SidePanel from "../ui/SidePanel";
 import ContactFields from "./ContactFields";
@@ -23,13 +24,17 @@ const FIELDS = [
   "emergency_phone",
 ];
 
-function ProfileForm({ userId, profile, onSaved }) {
-  const [form, setForm] = useState(() => toForm(profile, FIELDS));
-  const [isSaving, setIsSaving] = useState(false);
+function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSaved }) {
+  const [saved] = useState(() => toForm(profile, FIELDS));
+  const [form, setForm] = useState(saved);
 
   const field = (name) => ({
     value: form[name],
-    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
+    onChange: (e) => {
+      const next = { ...form, [name]: e.target.value };
+      setForm(next);
+      setIsEdited(FIELDS.some((key) => next[key] !== saved[key]));
+    },
   });
 
   const save = async (e) => {
@@ -98,12 +103,29 @@ function ProfileForm({ userId, profile, onSaved }) {
 /** Profile of one employee, for an Admin. */
 export default function EmployeeProfilePanel({ user, onClose }) {
   const { profile, error, retry } = useProfile(user.id);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
+
+  const close = useCallback(async () => {
+    if (isSaving) return;
+    if (isEdited && !(await confirmDiscard("Discard your changes?"))) return;
+    onClose();
+  }, [isSaving, isEdited, onClose]);
 
   return (
-    <SidePanel onClose={onClose} title={`Details of ${user.username}`}>
+    <SidePanel onClose={close} title={`Details of ${user.username}`}>
       {error && <ProfileError error={error} onRetry={retry} />}
       {!error && !profile && <ProfileSkeleton />}
-      {profile && <ProfileForm userId={user.id} profile={profile} onSaved={onClose} />}
+      {profile && (
+        <ProfileForm
+          userId={user.id}
+          profile={profile}
+          isSaving={isSaving}
+          setIsSaving={setIsSaving}
+          setIsEdited={setIsEdited}
+          onSaved={onClose}
+        />
+      )}
     </SidePanel>
   );
 }

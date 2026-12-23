@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "../store/TaskStore";
 import api from "./axios";
 
+const NOT_LOADED = { key: "", items: [], total: 0, error: "" };
+
 /**
  * One page of a paged endpoint, kept in the component that shows it.
  * Pass no url while it is not known yet; the list then counts as loading.
@@ -9,7 +11,7 @@ import api from "./axios";
 export default function usePagedList(url, limit, filters = {}) {
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  const [result, setResult] = useState({ key: "", items: [], total: 0, error: "" });
+  const [result, setResult] = useState(NOT_LOADED);
 
   const key = JSON.stringify({ url, params: { ...filters, page, limit } });
 
@@ -37,7 +39,11 @@ export default function usePagedList(url, limit, filters = {}) {
     };
   }, [key, version]);
 
-  const reload = () => setVersion((value) => value + 1);
+  // Rows stay until the new ones arrive; an old error goes away at once.
+  const reload = () => {
+    setResult((old) => (old.error ? NOT_LOADED : old));
+    setVersion((value) => value + 1);
+  };
   const isLoading = result.key !== key;
 
   return {

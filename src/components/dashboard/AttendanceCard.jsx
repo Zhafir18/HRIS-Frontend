@@ -1,5 +1,7 @@
 import AttendanceSummary from "./AttendanceSummary";
 import WorkHoursInfo from "./WorkHoursInfo";
+import { formatTime } from "../attendance/attendanceFormat";
+import { wibDate, wibDay } from "../attendance/workHours";
 import Button from "../ui/Button";
 import { useState, useEffect } from "react";
 import UploadModal from "./UploadModal";
@@ -23,6 +25,7 @@ export default function AttendanceCard({ data }) {
   const { checkIn, checkOut, loading } = useAttendanceStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function AttendanceCard({ data }) {
 
   const handleConfirm = async (base64Image, overrideMode = null) => {
     const currentMode = overrideMode || modalMode;
+    setIsSaving(true); // finding the location comes first and can take a while
     try {
       let currentPosition = "-6.2,106.8";
 
@@ -114,23 +118,14 @@ export default function AttendanceCard({ data }) {
           "Failed to record attendance.",
       });
       console.error(err);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const isToday = (dateString) => {
-    if (!dateString) return false;
-    const date = new Date(dateString);
-    const today = new Date();
-    return (
-      date.getDate() === today.getDate() &&
-      date.getMonth() === today.getMonth() &&
-      date.getFullYear() === today.getFullYear()
-    );
-  };
-
-  const todayAttendance = isToday(data?.attendance?.log_in_time)
-    ? data.attendance
-    : null;
+  const latest = data?.attendance;
+  const todayAttendance =
+    latest?.log_in_time && wibDay(latest.log_in_time) === wibDate() ? latest : null;
   const isCheckedIn = !!todayAttendance;
   const isCheckedOut = !!todayAttendance?.log_out_time;
 
@@ -145,7 +140,7 @@ export default function AttendanceCard({ data }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-2xl font-semibold tabular-nums tracking-tight text-ink-900">
-            {now.toLocaleTimeString("id-ID", { timeStyle: "short" })}
+            {formatTime(now)} WIB
           </p>
           <p className="mt-0.5 text-sm text-ink-500">
             {now.toLocaleDateString("id-ID", {
@@ -153,6 +148,7 @@ export default function AttendanceCard({ data }) {
               day: "numeric",
               month: "long",
               year: "numeric",
+              timeZone: "Asia/Jakarta",
             })}
           </p>
         </div>
@@ -182,7 +178,7 @@ export default function AttendanceCard({ data }) {
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button
           onClick={() => openModal("check-in")}
-          disabled={loading || isCheckedIn}
+          disabled={loading || isSaving || isCheckedIn}
           className="flex-1 py-2.5"
         >
           Check in
@@ -191,7 +187,7 @@ export default function AttendanceCard({ data }) {
         <Button
           variant="success"
           onClick={handleCheckOut}
-          disabled={loading || !isCheckedIn || isCheckedOut}
+          disabled={loading || isSaving || !isCheckedIn || isCheckedOut}
           className="flex-1 py-2.5"
         >
           Check out
@@ -214,7 +210,7 @@ export default function AttendanceCard({ data }) {
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleConfirm}
         mode={modalMode}
-        loading={loading}
+        loading={loading || isSaving}
       />
     </div>
   );

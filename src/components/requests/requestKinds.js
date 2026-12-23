@@ -1,13 +1,12 @@
 import { formatDate } from "../../store/TaskStore";
-import { endsNextDay } from "../attendance/workHours";
+import { endsNextDay, roundHours } from "../attendance/workHours";
 
 const recorded = ({ current }) => {
   if (!current) return "No record";
   return current.check_out ? `${current.check_in} – ${current.check_out}` : `${current.check_in}, no check-out`;
 };
 
-// The API may send a decimal as text ("2.50").
-export const formatDuration = (hours) => `${Number(Number(hours).toFixed(2))} h`;
+export const formatDuration = (hours) => `${roundHours(hours)} h`;
 
 /**
  * What differs between the two kinds of requests; list and review are shared.

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import Swal from "sweetalert2";
 import api from "../api/axios";
 import Wrapper from "../components/layouts/Wrapper";
@@ -7,7 +7,6 @@ import RequestList from "../components/requests/RequestList";
 import { REQUEST_KINDS, REQUEST_TABS } from "../components/requests/requestKinds";
 import useRequestList from "../components/requests/useRequestList";
 import Button from "../components/ui/Button";
-import Modal from "../components/ui/Modal";
 import PageHeader from "../components/ui/PageHeader";
 import Tabs from "../components/ui/Tabs";
 import { errorMessage } from "../store/TaskStore";
@@ -28,7 +27,7 @@ function MyRequestList({ tab }) {
   const { button, description } = TEXTS[tab];
   const list = useRequestList(kind.path, "my");
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const closeForm = useCallback(() => setIsFormOpen(false), []);
+  const closeForm = () => setIsFormOpen(false);
 
   const cancel = async (id) => {
     const { isConfirmed } = await Swal.fire({
@@ -79,16 +78,18 @@ function MyRequestList({ tab }) {
         }
       />
 
-      <Modal isOpen={isFormOpen} onClose={closeForm} title={button} description={description}>
+      {isFormOpen && (
         <RequestForm
           tab={tab}
-          onCancel={closeForm}
+          title={button}
+          description={description}
+          onClose={closeForm}
           onSaved={() => {
             closeForm();
             list.reload();
           }}
         />
-      </Modal>
+      )}
     </>
   );
 }

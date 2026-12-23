@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
-import { wibDate } from "../attendance/workHours";
+import { recentMonths } from "../attendance/workHours";
 import Button from "../ui/Button";
-import confirmDialog from "../ui/confirmDialog";
+import confirmDialog, { confirmDiscard } from "../ui/confirmDialog";
 import { SelectField, TextField } from "../ui/Field";
 import Input, { Select } from "../ui/Input";
 import Modal from "../ui/Modal";
+import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
 import AttendanceFigures from "./AttendanceFigures";
 import { formatCurrency } from "./money";
@@ -15,14 +16,6 @@ import { MAX_LINES, followBase, netPay, newLine, periodLabel, toLines } from "./
 
 const MONTHS_BACK = 24;
 const NOT_LOADED = { key: "", draft: null, error: "" };
-
-// Next month first, for salaries that are prepared early.
-const recentMonths = () => {
-  const [year, month] = wibDate().split("-").map(Number);
-  return Array.from({ length: MONTHS_BACK + 2 }, (_, i) =>
-    new Date(Date.UTC(year, month - i, 1)).toISOString().slice(0, 7),
-  );
-};
 
 const splitMonth = (value) => {
   const [year, month] = value.split("-").map(Number);
@@ -81,14 +74,16 @@ function LineFields({ line, number, onChange, onRemove }) {
 }
 
 /** Dialog that makes a payslip from the draft of an employee and a month. */
-export default function PayslipForm({ employees, onClose, onSaved }) {
-  const [months] = useState(recentMonths);
+export default function PayslipForm({ employees, employeesError, onRetryEmployees, onClose, onSaved }) {
+  // Next month first, for salaries that are prepared early.
+  const [months] = useState(() => recentMonths(MONTHS_BACK + 1, 1));
   const [selection, setSelection] = useState({ user_id: "", period: months[1] });
   const [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState(NOT_LOADED);
   const [base, setBase] = useState("");
   const [lines, setLines] = useState([]);
   const [keptKinds, setKeptKinds] = useState([]); // suggestions changed or removed by hand
+  const [labels, setLabels] = useState({}); // new names of suggestions, by kind
   const [isEdited, setIsEdited] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -108,6 +103,7 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
         setBase(draft.base_salary == null ? "" : String(draft.base_salary));
         setLines(toLines(draft.items));
         setKeptKinds([]);
+        setLabels({});
       })
       .catch((err) => isCurrent && setLoaded({ key, draft: null, error: errorMessage(err) }));
     return () => {
@@ -118,6 +114,8 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
   const { draft, error } = loaded.key === key ? loaded : NOT_LOADED;
   const net = netPay(base, lines);
   const isNegative = net < 0;
+  // A typed base salary can add suggestions to a list that is already full.
+  const hasTooMany = lines.length > MAX_LINES;
 
   const select = async (change) => {
     if (isEdited) {
@@ -134,35 +132,38 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
   };
 
   const close = async () => {
-    if (isSaving) return;
-    if (isEdited) {
-      const isSure = await confirmDialog({
-        title: "Discard this payslip?",
-        text: "What you entered will be lost.",
-        confirmText: "Discard",
-        cancelText: "Keep editing",
-      });
-      if (!isSure) return;
-    }
+    if (isEdited && !(await confirmDiscard("Discard this payslip?"))) return;
     onClose();
   };
 
   const changeBase = (e) => {
     setBase(e.target.value);
-    setLines(followBase(lines, keptKinds, draft.attendance, Number(e.target.value)));
+    setLines(followBase({ lines, keptKinds, labels, attendance: draft.attendance, base: Number(e.target.value) }));
     setIsEdited(true);
   };
 
-  // A suggestion edited by hand no longer follows the base salary.
-  const updateLines = (next, touched) => {
+  const updateLines = (next) => {
     setLines(next);
-    if (touched?.kind) setKeptKinds([...keptKinds, touched.kind]);
     setIsEdited(true);
+  };
+
+  // With another amount or type, a suggestion no longer follows the base salary.
+  const keep = ({ kind }) => kind && setKeptKinds([...keptKinds, kind]);
+
+  const changeLine = (line, change) => {
+    updateLines(lines.map((other) => (other.id === line.id ? { ...other, ...change } : other)));
+    if (!("label" in change)) keep(line);
+    else if (line.kind) setLabels({ ...labels, [line.kind]: change.label });
+  };
+
+  const removeLine = (line) => {
+    updateLines(lines.filter((other) => other.id !== line.id));
+    keep(line);
   };
 
   const save = async (e) => {
     e.preventDefault();
-    if (!draft || isNegative) return;
+    if (!draft || isNegative || hasTooMany) return;
     setIsSaving(true);
     try {
       await api.post("/salary", {
@@ -184,6 +185,7 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
     <Modal
       isOpen
       onClose={close}
+      isBusy={isSaving}
       title="Create payslip"
       description="It starts as pending until it is paid."
       maxWidth="max-w-2xl"
@@ -223,21 +225,24 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
           </SelectField>
         </div>
 
-        {!selection.user_id && <p className="text-sm text-ink-500">Choose an employee to load the draft.</p>}
+        {employeesError && (
+          <p role="alert" className="text-sm text-rose-600">
+            Could not load the employees: {employeesError} <RetryButton onClick={onRetryEmployees} />
+          </p>
+        )}
+        {!selection.user_id && !employeesError && (
+          <p className="text-sm text-ink-500">Choose an employee to load the draft.</p>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-rose-600">
             Could not load the draft: {error}{" "}
-            <button
-              type="button"
+            <RetryButton
               onClick={() => {
                 setLoaded(NOT_LOADED);
                 setVersion(version + 1);
               }}
-              className="font-medium text-brand-600 hover:underline"
-            >
-              Try again
-            </button>
+            />
           </p>
         )}
 
@@ -290,18 +295,8 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
                     key={line.id}
                     line={line}
                     number={i + 1}
-                    onChange={(change) =>
-                      updateLines(
-                        lines.map((other) => (other.id === line.id ? { ...other, ...change } : other)),
-                        line,
-                      )
-                    }
-                    onRemove={() =>
-                      updateLines(
-                        lines.filter((other) => other.id !== line.id),
-                        line,
-                      )
-                    }
+                    onChange={(change) => changeLine(line, change)}
+                    onRemove={() => removeLine(line)}
                   />
                 ))}
               </ul>
@@ -317,7 +312,10 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
                 Add line
               </Button>
               {lines.length >= MAX_LINES && (
-                <p className="text-sm text-ink-500">A payslip has at most {MAX_LINES} lines.</p>
+                <p className={`text-sm ${hasTooMany ? "text-rose-600" : "text-ink-500"}`}>
+                  A payslip has at most {MAX_LINES} lines.
+                  {hasTooMany && ` Remove ${lines.length - MAX_LINES} to save it.`}
+                </p>
               )}
             </fieldset>
           </>
@@ -339,10 +337,10 @@ export default function PayslipForm({ employees, onClose, onSaved }) {
             </div>
           )}
           <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={close}>
+            <Button variant="secondary" className="flex-1" onClick={close} disabled={isSaving}>
               Cancel
             </Button>
-            <Button type="submit" loading={isSaving} disabled={!draft || isNegative} className="flex-1">
+            <Button type="submit" loading={isSaving} disabled={!draft || isNegative || hasTooMany} className="flex-1">
               Create payslip
             </Button>
           </div>

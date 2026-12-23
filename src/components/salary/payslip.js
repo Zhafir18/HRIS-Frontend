@@ -15,6 +15,7 @@ export const paymentDate = ({ status, paid_at, updated_at }) =>
 
 // Deductions that depend on the base salary, in the order they are listed.
 const SUGGESTIONS = [
+  { kind: "not_employed", label: "Not employed", days: "not_employed" },
   { kind: "absent", label: "Absent", days: "absent" },
   { kind: "unpaid", label: "Unpaid leave", days: "unpaid_leave" },
 ];
@@ -36,27 +37,48 @@ export const toLines = (items) =>
   );
 
 /**
+ * Whole rupiah per suggestion, rounded like the server: each line is the
+ * difference between two rounded running totals, so together they never take
+ * more than the base salary.
+ */
+const suggestedAmounts = (attendance, base) => {
+  const cents = Math.round(base * 100);
+  const workDays = attendance.work_days_in_month;
+  const upTo = (days) => (workDays > 0 ? Math.round((cents * days) / (workDays * 100)) : 0);
+  let counted = 0;
+  return SUGGESTIONS.map(({ days }) => {
+    const before = upTo(counted);
+    counted += attendance[days] ?? 0;
+    return upTo(counted) - before;
+  });
+};
+
+/**
  * Recalculates the suggested deductions for another base salary.
  * keptKinds are the suggestions someone changed or removed; those stay as they are.
+ * labels has the new names of suggestions that were only renamed.
  */
-export const followBase = (lines, keptKinds, attendance, base) =>
-  SUGGESTIONS.filter(({ kind }) => !keptKinds.includes(kind)).reduce((result, { kind, label, days }) => {
-    const count = attendance[days];
-    const workDays = attendance.work_days_in_month;
-    const amount = workDays > 0 ? Math.round((base / workDays) * count) : 0;
-    if (!(amount > 0)) return result.filter((line) => line.kind !== kind);
+export const followBase = ({ lines, keptKinds, labels, attendance, base }) => {
+  const amounts = suggestedAmounts(attendance, base);
+  return SUGGESTIONS.reduce((result, { kind, label, days }, i) => {
+    if (keptKinds.includes(kind)) return result;
+    if (!(amounts[i] > 0)) return result.filter((line) => line.kind !== kind);
+    const amount = String(amounts[i]);
     if (result.some((line) => line.kind === kind)) {
-      return result.map((line) => (line.kind === kind ? { ...line, amount: String(amount) } : line));
+      return result.map((line) => (line.kind === kind ? { ...line, amount } : line));
     }
+    const count = attendance[days];
     const line = newLine({
       type: "DEDUCTION",
-      label: `${label} (${count} ${count === 1 ? "day" : "days"})`,
-      amount: String(amount),
+      label: labels[kind] ?? `${label} (${count} ${count === 1 ? "day" : "days"})`,
+      amount,
       kind,
     });
-    const position = kind === "absent" ? 0 : result.findIndex((other) => other.kind === "absent") + 1;
+    const earlier = SUGGESTIONS.slice(0, i).map((item) => item.kind);
+    const position = result.findLastIndex((other) => earlier.includes(other.kind)) + 1;
     return [...result.slice(0, position), line, ...result.slice(position)];
   }, lines);
+};
 
 /** Base salary plus earnings minus deductions, in cents to avoid rounding drift. */
 export const netPay = (base, lines) =>

@@ -1,5 +1,6 @@
 import { StatusBadge } from "../ui/Badge";
 import Pagination from "../ui/Pagination";
+import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
 
 const selectClass =
@@ -75,10 +76,7 @@ export default function RequestList({ kind, list, showEmployee = false, renderAc
             <EmptyRow colSpan={kind.columns.length + (showEmployee ? 4 : 3)} loading={isLoading}>
               {error ? (
                 <>
-                  Could not load the requests: {error}{" "}
-                  <button type="button" onClick={reload} className="font-medium text-brand-600 hover:underline">
-                    Try again
-                  </button>
+                  Could not load the requests: {error} <RetryButton onClick={reload} />
                 </>
               ) : status ? (
                 "No requests match this filter."
@@ -89,6 +87,8 @@ export default function RequestList({ kind, list, showEmployee = false, renderAc
           )}
         </TBody>
       </TableWrapper>
+
+      <p className="text-xs text-ink-500">All times are in WIB.</p>
 
       <Pagination currentPage={page} totalItems={total} itemsPerPage={limit} onPageChange={setPage} />
     </div>

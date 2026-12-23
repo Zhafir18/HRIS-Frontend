@@ -4,6 +4,7 @@ import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import Button from "../ui/Button";
 import { TextField } from "../ui/Field";
+import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
 import { formatCurrency } from "./money";
 
@@ -32,6 +33,11 @@ export default function OvertimeRate() {
     };
   }, [version]);
 
+  const retry = () => {
+    setError("");
+    setVersion(version + 1);
+  };
+
   const save = async (e) => {
     e.preventDefault();
     setIsSaving(true);
@@ -49,14 +55,7 @@ export default function OvertimeRate() {
   if (error) {
     return (
       <p role="alert" className="surface p-5 text-sm text-ink-600">
-        Could not load the overtime rate: {error}{" "}
-        <button
-          type="button"
-          onClick={() => setVersion((value) => value + 1)}
-          className="font-medium text-brand-600 hover:underline"
-        >
-          Try again
-        </button>
+        Could not load the overtime rate: {error} <RetryButton onClick={retry} />
       </p>
     );
   }

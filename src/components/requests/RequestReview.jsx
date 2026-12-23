@@ -85,6 +85,7 @@ function ReviewList({ kind, scope }) {
         key={action.label}
         type="button"
         onClick={() => open(row, action)}
+        aria-label={`${action.label}: ${row.user?.username}, ${kind.details(row)[0]}`}
         className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium transition-colors ${action.className}`}
       >
         {action.label}
@@ -99,6 +100,7 @@ function ReviewList({ kind, scope }) {
       <Modal
         isOpen={Boolean(target)}
         onClose={closeModal}
+        isBusy={isSaving}
         title={target?.action === WITHDRAW ? "Withdraw approval" : `${target?.action.label} ${kind.name} request`}
         description="The employee will be notified of your decision."
       >
@@ -131,7 +133,7 @@ function ReviewList({ kind, scope }) {
             />
 
             <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal}>
+              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
                 Cancel
               </Button>
               <Button

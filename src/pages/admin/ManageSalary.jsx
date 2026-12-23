@@ -13,24 +13,25 @@ import Button from "../../components/ui/Button";
 import confirmDialog from "../../components/ui/confirmDialog";
 import Pagination from "../../components/ui/Pagination";
 import Swal from "sweetalert2";
+import RetryButton from "../../components/ui/RetryButton";
 import PageHeader from "../../components/ui/PageHeader";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 
 const PAGE_SIZE = 8;
 
+const nameOf = ({ user, year, month }) => `payslip of ${user?.username}, ${periodLabel(year, month)}`;
+
 export default function ManageSalary() {
   const { updateSalaryStatus, deleteSalary } = useSalaryStore();
-  const { userOptions, fetchUserOptions } = useAdminStore();
+  const { userOptions, userOptionsError, fetchUserOptions } = useAdminStore();
   const list = usePagedList("/salary", PAGE_SIZE);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const closePanel = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
-    fetchUserOptions().catch((err) =>
-      Swal.fire({ icon: "error", title: "Could not load employees", text: errorMessage(err) }),
-    );
+    fetchUserOptions();
   }, [fetchUserOptions]);
 
   const handleUpdateStatus = async (id, status) => {
@@ -109,6 +110,7 @@ export default function ManageSalary() {
                       <button
                         type="button"
                         onClick={() => setSelected(salary)}
+                        aria-label={`View ${nameOf(salary)}`}
                         className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
                       >
                         View
@@ -117,6 +119,7 @@ export default function ManageSalary() {
                         <button
                           type="button"
                           onClick={() => handleUpdateStatus(salary.id, "PAID")}
+                          aria-label={`Mark paid: ${nameOf(salary)}`}
                           className="whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-50"
                         >
                           Mark paid
@@ -125,6 +128,7 @@ export default function ManageSalary() {
                       <button
                         type="button"
                         onClick={() => handleDelete(salary.id)}
+                        aria-label={`Delete ${nameOf(salary)}`}
                         className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                       >
                         Delete
@@ -135,7 +139,13 @@ export default function ManageSalary() {
               ))
             ) : (
               <EmptyRow colSpan={5} loading={list.isLoading}>
-                {list.error ? `Could not load the payslips: ${list.error}` : "No salary records yet."}
+                {list.error ? (
+                  <>
+                    Could not load the payslips: {list.error} <RetryButton onClick={list.reload} />
+                  </>
+                ) : (
+                  "No salary records yet."
+                )}
               </EmptyRow>
             )}
           </TBody>
@@ -152,6 +162,8 @@ export default function ManageSalary() {
         {isFormOpen && (
           <PayslipForm
             employees={userOptions}
+            employeesError={userOptionsError}
+            onRetryEmployees={fetchUserOptions}
             onClose={() => setIsFormOpen(false)}
             onSaved={() => {
               setIsFormOpen(false);
