@@ -1,6 +1,10 @@
 import axios from "axios";
 import { API_URL } from "./config";
 
+// Pages that work without a session. A 401 there is normal, not a reason to
+// leave: reset-password links are opened from an email while signed out.
+const PUBLIC_PATH = /^\/(?:(?:register|forgot-password|reset-password)(?:\/|$)|$)/;
+
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
@@ -22,8 +26,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       // Token kedaluwarsa/tidak valid: buang agar tidak terus dikirim.
       localStorage.removeItem("access_token");
-      // Only redirect if not already on the login page to avoid infinite loops
-      if (window.location.pathname !== "/") {
+      if (!PUBLIC_PATH.test(window.location.pathname)) {
         window.location.href = "/";
       }
     }
