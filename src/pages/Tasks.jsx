@@ -7,7 +7,7 @@ import PageHeader from "../components/ui/PageHeader";
 import TaskColumn from "../components/tasks/TaskColumn";
 import { TaskCardBody } from "../components/tasks/TaskCard";
 import TaskFormModal from "../components/tasks/TaskFormModal";
-import TaskDetailModal from "../components/tasks/TaskDetailModal";
+import TaskDetailPanel from "../components/tasks/TaskDetailPanel";
 import useTaskStore, { STATUSES, errorMessage } from "../store/TaskStore";
 import useUserStore from "../store/UserStore";
 import api from "../api/axios";
@@ -149,7 +149,7 @@ export default function Tasks() {
                       title={s.label}
                       tasks={board.tasks.filter((t) => t.status === s.value)}
                       canDrag={canDrag}
-                      onOpen={(task) => setOpenId(task.id)}
+                      onOpen={(task) => !form && setOpenId(task.id)}
                     />
                   ))}
                 </div>
@@ -161,7 +161,8 @@ export default function Tasks() {
       </div>
 
       {openId && (
-        <TaskDetailModal
+        <TaskDetailPanel
+          key={openId}
           taskId={openId}
           isHead={board.isHead}
           userId={user?.id}
