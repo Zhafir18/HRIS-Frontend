@@ -18,6 +18,11 @@ export const NAV_GROUPS = [
         icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
       },
       {
+        name: "My Requests",
+        path: "/requests",
+        icon: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+      },
+      {
         name: "Team Leaves",
         path: "/team-leaves",
         headOnly: true,
@@ -28,6 +33,12 @@ export const NAV_GROUPS = [
         path: "/team-attendance",
         headOnly: true,
         icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      },
+      {
+        name: "Team Requests",
+        path: "/team-requests",
+        headOnly: true,
+        icon: "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
       },
       {
         name: "Payslips",
@@ -75,6 +86,16 @@ export const NAV_GROUPS = [
         name: "Leave Requests",
         path: "/admin/leaves",
         icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+      },
+      {
+        name: "Requests",
+        path: "/admin/requests",
+        icon: "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
+      },
+      {
+        name: "Work Hours",
+        path: "/admin/work-hours",
+        icon: "M12 6v6l4 2M8 2h8M12 22a8 8 0 100-16 8 8 0 000 16z",
       },
       {
         name: "Holidays",

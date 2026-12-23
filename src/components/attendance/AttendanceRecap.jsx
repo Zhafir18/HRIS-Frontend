@@ -3,8 +3,10 @@ import Swal from "sweetalert2";
 import api from "../../api/axios";
 import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
+import useWorkScheduleStore from "../../store/WorkScheduleStore";
 import Button from "../ui/Button";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
+import { lateFrom } from "./workHours";
 
 const MONTHS_BACK = 24;
 
@@ -37,6 +39,7 @@ const saveFile = (blob, name) => {
  */
 export default function AttendanceRecap({ isTeam = false }) {
   const { departments, fetchDepartments } = useAdminStore();
+  const { current, fetchSchedule } = useWorkScheduleStore();
   const [months] = useState(recentMonths);
   const [month, setMonth] = useState(months[0]);
   const [chosenId, setChosenId] = useState("");
@@ -49,6 +52,10 @@ export default function AttendanceRecap({ isTeam = false }) {
   useEffect(() => {
     if (!isTeam) fetchDepartments().catch(() => {});
   }, [isTeam, fetchDepartments]);
+
+  useEffect(() => {
+    fetchSchedule();
+  }, [fetchSchedule]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -136,6 +143,7 @@ export default function AttendanceRecap({ isTeam = false }) {
           <TH>Absent</TH>
           <TH>No check-out</TH>
           <TH>Hours</TH>
+          <TH>Overtime hours</TH>
         </THead>
         <TBody>
           {rows.length > 0 ? (
@@ -156,10 +164,11 @@ export default function AttendanceRecap({ isTeam = false }) {
                 </TD>
                 <TD className="tabular-nums">{row.no_check_out}</TD>
                 <TD className="tabular-nums">{row.hours.toFixed(1)}</TD>
+                <TD className="tabular-nums">{Number(row.overtime_hours ?? 0).toFixed(1)}</TD>
               </TR>
             ))
           ) : (
-            <EmptyRow colSpan={8} loading={isLoading}>
+            <EmptyRow colSpan={9} loading={isLoading}>
               {result.error ? `Could not load the recap: ${result.error}` : "No employees in this month."}
             </EmptyRow>
           )}
@@ -167,8 +176,10 @@ export default function AttendanceRecap({ isTeam = false }) {
       </TableWrapper>
 
       <p className="text-xs text-ink-500">
-        Present includes late days. Late means checking in at 08:00 or later. Today counts once there is a
-        check-in. The file also has every day per employee.
+        Present includes late days.{" "}
+        {current && `Late now means checking in at ${lateFrom(current)} or later; `}
+        {current ? "each" : "Each"} day is compared with the work hours of that day. Today counts once there is a
+        check-in. Overtime counts approved hours. The file also has every day per employee.
       </p>
     </div>
   );

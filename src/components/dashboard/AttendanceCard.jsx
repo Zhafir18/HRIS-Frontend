@@ -1,4 +1,5 @@
 import AttendanceSummary from "./AttendanceSummary";
+import WorkHoursInfo from "./WorkHoursInfo";
 import Button from "../ui/Button";
 import { useState, useEffect } from "react";
 import UploadModal from "./UploadModal";
@@ -196,6 +197,8 @@ export default function AttendanceCard({ data }) {
           Check out
         </Button>
       </div>
+
+      <WorkHoursInfo />
 
       <AttendanceSummary data={todayAttendance} />
 

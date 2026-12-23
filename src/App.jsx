@@ -14,6 +14,10 @@ import LeaveRequests from "./pages/LeaveRequests";
 import Tasks from "./pages/Tasks";
 import TeamAttendance from "./pages/TeamAttendance";
 import TeamLeaves from "./pages/TeamLeaves";
+import Requests from "./pages/Requests";
+import TeamRequests from "./pages/TeamRequests";
+import ManageRequests from "./pages/admin/ManageRequests";
+import WorkHours from "./pages/admin/WorkHours";
 import Holidays from "./pages/admin/Holidays";
 import ManageLeaves from "./pages/admin/ManageLeaves";
 import Salary from "./pages/Salary";
@@ -44,6 +48,8 @@ function App() {
         <Route path="/leave-requests" element={<LeaveRequests />} />
         <Route path="/team-attendance" element={<TeamAttendance />} />
         <Route path="/team-leaves" element={<TeamLeaves />} />
+        <Route path="/requests" element={<Requests />} />
+        <Route path="/team-requests" element={<TeamRequests />} />
         <Route path="/tasks" element={<Tasks />} />
         <Route path="/salary" element={<Salary />} />
 
@@ -54,6 +60,8 @@ function App() {
           <Route path="/admin/departments" element={<Departments />} />
           <Route path="/admin/offices" element={<Offices />} />
           <Route path="/admin/leaves" element={<ManageLeaves />} />
+          <Route path="/admin/requests" element={<ManageRequests />} />
+          <Route path="/admin/work-hours" element={<WorkHours />} />
           <Route path="/admin/holidays" element={<Holidays />} />
           <Route path="/admin/salary" element={<ManageSalary />} />
         </Route>
