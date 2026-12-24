@@ -1,32 +1,14 @@
-import { useCallback, useState } from "react";
-import Swal from "sweetalert2";
-import { notify } from "../../store/NotificationStore";
-import api from "../../api/axios";
-import { errorMessage } from "../../store/TaskStore";
+import { useState } from "react";
 import useUserStore from "../../store/UserStore";
 import ReviewFilters from "../filters/ReviewFilters";
 import useTab from "../filters/useTab";
-import { TextareaField } from "../ui/Field";
-import FormPanel from "../ui/FormPanel";
 import Tabs from "../ui/Tabs";
+import DecisionPanel from "./DecisionPanel";
+import { APPROVE, REJECT, decisionRows } from "./decisions";
 import RequestList from "./RequestList";
 import { REQUEST_KINDS, REQUEST_TABS } from "./requestKinds";
 import useRequestList from "./useRequestList";
 
-const APPROVE = {
-  status: "APPROVED",
-  label: "Approve",
-  done: "Request approved",
-  variant: "success",
-  className: "text-emerald-700 hover:bg-emerald-50",
-};
-const REJECT = {
-  status: "REJECTED",
-  label: "Reject",
-  done: "Request rejected",
-  variant: "danger",
-  className: "text-rose-600 hover:bg-rose-50",
-};
 const WITHDRAW = { ...REJECT, label: "Withdraw approval", done: "Approval withdrawn" };
 
 const actionsFor = (row, kind, scope) => {
@@ -38,36 +20,10 @@ function ReviewList({ kind, scope }) {
   const { list, filters } = useRequestList(kind.path, scope);
   const userId = useUserStore((state) => state.user?.id);
   const [target, setTarget] = useState(null); // { row, action }
-  const [note, setNote] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
-  const closeModal = useCallback(() => setTarget(null), []);
-
-  const open = (row, action) => {
-    setNote("");
-    setTarget({ row, action });
-  };
-
-  const confirm = async () => {
-    setIsSaving(true);
-    try {
-      await api.put(`${kind.path}/${target.row.id}/status`, {
-        status: target.action.status,
-        review_notes: note.trim() || undefined,
-      });
-      setTarget(null);
-      list.reload();
-      notify(target.action.done);
-    } catch (err) {
-      // Decided or cancelled by someone else meanwhile: show what it is now.
-      if ([404, 409].includes(err.response?.status)) {
-        setTarget(null);
-        list.reload();
-      }
-      Swal.fire({ icon: "error", title: "Could not update request", text: errorMessage(err) });
-    } finally {
-      setIsSaving(false);
-    }
+  const settle = () => {
+    setTarget(null);
+    list.reload();
   };
 
   const renderActions = (row) => {
@@ -81,7 +37,7 @@ function ReviewList({ kind, scope }) {
       <button
         key={action.label}
         type="button"
-        onClick={() => open(row, action)}
+        onClick={() => setTarget({ row, action })}
         aria-label={`${action.label}: ${row.user?.username}, ${kind.details(row)[0]}`}
         className={`whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium transition-colors ${action.className}`}
       >
@@ -102,42 +58,16 @@ function ReviewList({ kind, scope }) {
       />
 
       {target && (
-        <FormPanel
+        <DecisionPanel
+          kind={kind.id}
+          request={target.row}
+          actions={[target.action]}
           title={target.action === WITHDRAW ? "Withdraw approval" : `${target.action.label} ${kind.name} request`}
-          description="The employee will be notified of your decision."
-          values={note}
-          onClose={closeModal}
-          onSubmit={confirm}
-          isSaving={isSaving}
-          submitLabel={target.action.label}
-          submitVariant={target.action.variant}
-        >
-          <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
-            {[
-              ["Employee", target.row.user?.username],
-              ...kind.details(target.row).map((text, i) => [kind.columns[i], text]),
-              ["Reason", target.row.reason],
-            ].map(([label, value]) => (
-              <div key={label} className="flex justify-between gap-4">
-                <dt className="shrink-0 text-ink-500">{label}</dt>
-                <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {target.action === WITHDRAW && (
-            <p className="text-sm text-ink-600">The request becomes rejected and its hours no longer count.</p>
-          )}
-
-          <TextareaField
-            id="review-note"
-            label="Note to employee (optional)"
-            rows={3}
-            maxLength={500}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </FormPanel>
+          rows={decisionRows(kind.id, target.row)}
+          hint={target.action === WITHDRAW && "The request becomes rejected and its hours no longer count."}
+          onClose={() => setTarget(null)}
+          onSettled={settle}
+        />
       )}
     </>
   );

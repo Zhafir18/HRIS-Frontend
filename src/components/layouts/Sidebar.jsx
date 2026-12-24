@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import useAuthStore from "../../store/AuthStore";
+import useInboxStore from "../../store/InboxStore";
+import useNotificationStore from "../../store/NotificationStore";
 import useUserStore from "../../store/UserStore";
 import { NAV_GROUPS, isNavItemActive } from "./navigation";
 
@@ -22,6 +23,15 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
   const location = useLocation();
   const user = useUserStore((state) => state.user);
   const isAdmin = user?.role?.name === "Admin";
+
+  const mine = useInboxStore((state) => state.counts?.mine);
+  const refreshCounts = useInboxStore((state) => state.refreshCounts);
+  const latestNotification = useNotificationStore((state) => state.notifications[0]?.id);
+
+  // On every page, and when a notification tells that a request came in.
+  useEffect(() => {
+    if (isAdmin) refreshCounts();
+  }, [isAdmin, latestNotification, refreshCounts]);
 
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
@@ -93,6 +103,12 @@ export default function Sidebar({ isOpen, onClose, onLogout }) {
                       >
                         <NavIcon path={item.icon} />
                         {item.name}
+                        {isAdmin && item.showsInbox && mine > 0 && (
+                          <span className="ml-auto rounded-full bg-brand-600 px-2 py-0.5 text-xs font-medium tabular-nums text-white">
+                            {mine > 99 ? "99+" : mine}
+                            <span className="sr-only"> requests need you</span>
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );

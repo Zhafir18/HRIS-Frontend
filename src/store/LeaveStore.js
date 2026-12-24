@@ -65,8 +65,13 @@ const useLeaveStore = create((set, get) => ({
     await api.delete(`/holidays/${id}`);
   },
 
-  updateLeaveStatus: async (id, status, admin_notes = "") => {
-    const res = await api.put(`/leave-requests/${id}/status`, { status, admin_notes });
+  // Refused with a 409 when someone else decided since the leave was loaded.
+  updateLeaveStatus: async (leave, status, admin_notes = "") => {
+    const res = await api.put(`/leave-requests/${leave.id}/status`, {
+      status,
+      admin_notes,
+      expected_status: leave.status,
+    });
     return res.data;
   },
 }));

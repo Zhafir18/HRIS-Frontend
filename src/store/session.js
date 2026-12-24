@@ -1,6 +1,7 @@
 import useAdminStore from "./AdminStore";
 import useAttendanceStore from "./AttendanceStore";
 import useAuthStore from "./AuthStore";
+import useInboxStore from "./InboxStore";
 import useLeaveStore from "./LeaveStore";
 import useNotificationStore from "./NotificationStore";
 import useSalaryStore from "./SalaryStore";
@@ -13,6 +14,7 @@ import useWorkScheduleStore from "./WorkScheduleStore";
 export const resetSession = () => {
   useNotificationStore.getState().disconnectSocket();
   useTaskStore.getState().clearBoard();
+  useInboxStore.getState().clearCounts();
   [
     useAdminStore,
     useAttendanceStore,
