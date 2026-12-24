@@ -60,7 +60,8 @@ function RequestCard({ row, onOpen }) {
         </span>
         <span className="mt-0.5 block break-words text-sm text-ink-600">{summaryOf(row).join(" · ")}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-2 text-xs text-ink-500">
+      <span className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-ink-500">
+        {row.head_is_late && <Badge tone="warning">Head has not decided</Badge>}
         {row.urgent && <Badge tone="danger">Urgent</Badge>}
         {waitingText(row.waiting_days)}
       </span>
@@ -120,7 +121,7 @@ export default function RequestInbox() {
 
       {values.scope === "heads" && (
         <p className="text-sm text-ink-500">
-          The department head should decide these. You can step in when it takes too long.
+          The department head should decide these. After 2 days, or when urgent, they move to Needs you.
         </p>
       )}
 
@@ -178,6 +179,7 @@ export default function RequestInbox() {
             ...details,
             ["Sent", open.waiting_days === 0 ? "Today" : `${formatDays(open.waiting_days)} ago`],
           ]}
+          hint={open.head_is_late && "The department head has not decided this yet. You can decide it instead."}
           onClose={() => setOpen(null)}
           onSettled={finish}
         />
