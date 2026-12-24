@@ -12,13 +12,14 @@ const toPage = (res) => ({
 // Only the newest request may fill a list; a slow older one is dropped.
 const latest = { review: 0, allowances: 0 };
 
-const useLeaveStore = create((set) => ({
+const useLeaveStore = create((set, get) => ({
   myLeaves: EMPTY_PAGE,
   reviewLeaves: EMPTY_PAGE,
   allowances: EMPTY_PAGE,
   balance: null,
   teamBalances: [],
   holidays: [],
+  hasHolidays: false,
   loading: false,
 
   fetchMyLeaves: async (page = 1, limit = 10) => {
@@ -91,9 +92,20 @@ const useLeaveStore = create((set) => ({
     set({ loading: true });
     try {
       const res = await api.get("/holidays");
-      set({ holidays: res.data.data || [] });
+      set({ holidays: res.data.data || [], hasHolidays: true });
     } finally {
       set({ loading: false });
+    }
+  },
+
+  // For the date pickers: once per session, and they work without it.
+  loadHolidays: async () => {
+    if (get().hasHolidays) return;
+    try {
+      const res = await api.get("/holidays");
+      set({ holidays: res.data.data || [], hasHolidays: true });
+    } catch {
+      // The next picker that opens tries again.
     }
   },
 

@@ -8,6 +8,7 @@ import Tabs from "../../components/ui/Tabs";
 import AttendanceRecap from "../../components/attendance/AttendanceRecap";
 import AttendanceDetail from "../../components/attendance/AttendanceDetail";
 import { formatTime, photoSrc } from "../../components/attendance/attendanceFormat";
+import Input from "../../components/ui/Input";
 import RetryButton from "../../components/ui/RetryButton";
 import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
@@ -106,9 +107,9 @@ function AttendanceLogs() {
           <option value="Late">Late</option>
         </select>
 
-        <input
+        <Input
           type="date"
-          className={selectClass}
+          className="h-9 w-40"
           value={selectedDate}
           onChange={(e) => setSelectedDate(e.target.value)}
           aria-label="Filter by date"
