@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import api from "../../api/axios";
 import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import { recentMonths } from "../attendance/workHours";
-import Button from "../ui/Button";
 import { SelectField } from "../ui/Field";
-import Modal from "../ui/Modal";
+import FormPanel from "../ui/FormPanel";
 import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
 import { formatCurrency } from "./money";
@@ -119,8 +119,7 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
   const toggleAll = () =>
     setSelected(chosen.length === possible.length ? [] : possible.map(({ user }) => user.id));
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     const slips = chosen.map(({ user, net, tax }) => ({ user_id: user.id, expected_net: net, expected_tax: tax }));
     const refused = {};
     let count = 0;
@@ -143,7 +142,7 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
     if (count === slips.length) {
       onSaved();
       onClose();
-      Swal.fire({ icon: "success", title: `${countOf(count)} created`, timer: 1800, showConfirmButton: false });
+      notify(`${countOf(count)} created`);
       return;
     }
     // Load again: it shows which slips exist now, also after a lost connection.
@@ -164,118 +163,108 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
   };
 
   return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      isBusy={isSaving}
+    <FormPanel
       title="Create payslips"
       description="Each one starts as pending, with the lines from attendance, BPJS and PPh 21."
-      maxWidth="max-w-3xl"
+      isWide
+      onClose={onClose}
+      onSubmit={save}
+      isSaving={isSaving}
+      canSubmit={chosen.length > 0}
+      submitLabel={chosen.length === 0 ? "Create payslips" : `Create ${countOf(chosen.length)}`}
+      summary={
+        <p role="status" className="flex justify-between gap-4 text-base font-semibold text-ink-900">
+          {isSaving ? (
+            `Processed ${progress} of ${chosen.length}`
+          ) : (
+            <>
+              <span>Total net pay</span>
+              <span className="tabular-nums">{formatCurrency(total)}</span>
+            </>
+          )}
+        </p>
+      }
     >
-      <form onSubmit={save} className="space-y-4 [&_input]:scroll-mb-32">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <SelectField
-            id="bulk-department"
-            label="Department"
-            disabled={isSaving}
-            value={selection.department_id}
-            onChange={(e) => select({ department_id: e.target.value })}
-          >
-            <option value="">All departments</option>
-            {departments.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField
-            id="bulk-month"
-            label="Month"
-            disabled={isSaving}
-            value={selection.period}
-            onChange={(e) => select({ period: e.target.value })}
-          >
-            {months.map((value) => (
-              <option key={value} value={value}>
-                {monthLabel(value)}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SelectField
+          id="bulk-department"
+          label="Department"
+          disabled={isSaving}
+          value={selection.department_id}
+          onChange={(e) => select({ department_id: e.target.value })}
+        >
+          <option value="">All departments</option>
+          {departments.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          id="bulk-month"
+          label="Month"
+          disabled={isSaving}
+          value={selection.period}
+          onChange={(e) => select({ period: e.target.value })}
+        >
+          {months.map((value) => (
+            <option key={value} value={value}>
+              {monthLabel(value)}
+            </option>
+          ))}
+        </SelectField>
+      </div>
 
-        {draft && !draft.month_finished && (
-          <Notice>{monthLabel(selection.period)} is not over yet, so these figures can still change.</Notice>
-        )}
-        {draft && !draft.has_holidays && (
-          <Notice>
-            No holidays are listed for {monthLabel(selection.period)}. If there were any, add them on the Holidays page
-            first, or they count as absent.
-          </Notice>
-        )}
+      {draft && !draft.month_finished && (
+        <Notice>{monthLabel(selection.period)} is not over yet, so these figures can still change.</Notice>
+      )}
+      {draft && !draft.has_holidays && (
+        <Notice>
+          No holidays are listed for {monthLabel(selection.period)}. If there were any, add them on the Holidays page
+          first, or they count as absent.
+        </Notice>
+      )}
 
-        <TableWrapper className="[&_:is(.td,.th)]:px-3">
-          <THead>
-            <th className="th w-10">
-              <input
-                type="checkbox"
-                aria-label="Select all"
-                className="h-4 w-4 cursor-pointer align-middle accent-brand-600 disabled:cursor-not-allowed"
-                checked={possible.length > 0 && chosen.length === possible.length}
-                disabled={isSaving || possible.length === 0}
-                onChange={toggleAll}
-              />
-            </th>
-            <TH>Employee</TH>
-            <TH className="hidden text-right sm:table-cell">PPh 21</TH>
-            <TH className="text-right">Net pay</TH>
-          </THead>
-          <TBody>
-            {rows.map((row) => (
-              <Row
-                key={row.user.id}
-                row={row}
-                reason={reasons[row.user.id]}
-                isSelected={!row.problem && picked.ids.has(row.user.id)}
-                isDisabled={isSaving}
-                onToggle={() => toggle(row.user.id)}
-              />
-            ))}
-            {rows.length === 0 && (
-              <EmptyRow colSpan={4} loading={!draft && !error}>
-                {error ? (
-                  <>
-                    Could not load the payslips: {error} <RetryButton onClick={() => setVersion(version + 1)} />
-                  </>
-                ) : (
-                  "This department has no employees."
-                )}
-              </EmptyRow>
-            )}
-          </TBody>
-        </TableWrapper>
-
-        {/* Stays in view while the list scrolls; covers the padding of the dialog. */}
-        <div className="sticky -bottom-5 -mx-5 !-mb-5 space-y-3 border-t border-ink-200 bg-surface px-5 py-4">
-          <p role="status" className="flex justify-between gap-4 text-base font-semibold text-ink-900">
-            {isSaving ? (
-              `Processed ${progress} of ${chosen.length}`
-            ) : (
-              <>
-                <span>Total net pay</span>
-                <span className="tabular-nums">{formatCurrency(total)}</span>
-              </>
-            )}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="secondary" className="flex-1" onClick={onClose} disabled={isSaving}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={isSaving} disabled={chosen.length === 0} className="flex-1">
-              {chosen.length === 0 ? "Create payslips" : `Create ${countOf(chosen.length)}`}
-            </Button>
-          </div>
-        </div>
-      </form>
-    </Modal>
+      <TableWrapper className="[&_:is(.td,.th)]:px-3">
+        <THead>
+          <th className="th w-10">
+            <input
+              type="checkbox"
+              aria-label="Select all"
+              className="h-4 w-4 cursor-pointer align-middle accent-brand-600 disabled:cursor-not-allowed"
+              checked={possible.length > 0 && chosen.length === possible.length}
+              disabled={isSaving || possible.length === 0}
+              onChange={toggleAll}
+            />
+          </th>
+          <TH>Employee</TH>
+          <TH className="hidden text-right sm:table-cell">PPh 21</TH>
+          <TH className="text-right">Net pay</TH>
+        </THead>
+        <TBody>
+          {rows.map((row) => (
+            <Row
+              key={row.user.id}
+              row={row}
+              reason={reasons[row.user.id]}
+              isSelected={!row.problem && picked.ids.has(row.user.id)}
+              isDisabled={isSaving}
+              onToggle={() => toggle(row.user.id)}
+            />
+          ))}
+          {rows.length === 0 && (
+            <EmptyRow colSpan={4} loading={!draft && !error}>
+              {error ? (
+                <>
+                  Could not load the payslips: {error} <RetryButton onClick={() => setVersion(version + 1)} />
+                </>
+              ) : (
+                "This department has no employees."
+              )}
+            </EmptyRow>
+          )}
+        </TBody>
+      </TableWrapper>
+    </FormPanel>
   );
 }

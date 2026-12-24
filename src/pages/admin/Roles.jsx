@@ -1,9 +1,10 @@
 import Pagination from "../../components/ui/Pagination";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import { TextField, TextareaField } from "../../components/ui/Field";
@@ -35,8 +36,7 @@ export default function Roles() {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setIsSaving(true);
     try {
       if (selectedRole) {
@@ -46,12 +46,7 @@ export default function Roles() {
       }
       await fetchRoles();
       setIsModalOpen(false);
-      Swal.fire({
-        icon: "success",
-        title: selectedRole ? "Role updated" : "Role created",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(selectedRole ? "Role updated" : "Role created");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -85,12 +80,7 @@ export default function Roles() {
       const remaining = useAdminStore.getState().roles.length;
       const lastPage = Math.max(1, Math.ceil(remaining / itemsPerPage));
       if (currentPage > lastPage) setCurrentPage(lastPage);
-      Swal.fire({
-        icon: "success",
-        title: "Role deleted",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify("Role deleted");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -167,13 +157,15 @@ export default function Roles() {
           onPageChange={setCurrentPage}
         />
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          isBusy={isSaving}
-          title={selectedRole ? "Edit role" : "Add role"}
-        >
-          <form onSubmit={handleSubmit} className="space-y-4">
+        {isModalOpen && (
+          <FormPanel
+            title={selectedRole ? "Edit role" : "Add role"}
+            values={formData}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            isSaving={isSaving}
+            submitLabel={selectedRole ? "Save changes" : "Create role"}
+          >
             <TextField
               id="role-name"
               label="Role name"
@@ -195,22 +187,8 @@ export default function Roles() {
                 setFormData({ ...formData, description: e.target.value })
               }
             />
-
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                {selectedRole ? "Save changes" : "Create role"}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

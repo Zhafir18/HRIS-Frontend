@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import { TextField } from "../../components/ui/Field";
@@ -41,8 +42,7 @@ export default function Offices() {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setIsSaving(true);
     try {
       const payload = {
@@ -59,12 +59,7 @@ export default function Offices() {
       }
       fetchOffices();
       setIsModalOpen(false);
-      Swal.fire({
-        icon: "success",
-        title: selectedOffice ? "Office updated" : "Office created",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(selectedOffice ? "Office updated" : "Office created");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -94,12 +89,7 @@ export default function Offices() {
     try {
       await deleteOffice(id);
       fetchOffices();
-      Swal.fire({
-        icon: "success",
-        title: "Office deleted",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify("Office deleted");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -161,14 +151,16 @@ export default function Offices() {
           </TBody>
         </TableWrapper>
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          isBusy={isSaving}
-          title={selectedOffice ? "Edit office" : "Add office"}
-          description="Attendance is only accepted inside this radius."
-        >
-          <form onSubmit={handleSubmit} className="space-y-4">
+        {isModalOpen && (
+          <FormPanel
+            title={selectedOffice ? "Edit office" : "Add office"}
+            description="Attendance is only accepted inside this radius."
+            values={formData}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            isSaving={isSaving}
+            submitLabel={selectedOffice ? "Save changes" : "Create office"}
+          >
             <TextField
               id="office-name"
               label="Office name"
@@ -215,22 +207,8 @@ export default function Offices() {
                 setFormData({ ...formData, radius: e.target.value })
               }
             />
-
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                {selectedOffice ? "Save changes" : "Create office"}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

@@ -9,8 +9,8 @@ import { ID, TEXT, requiredChoice } from "../filters/filterFields";
 import useDepartmentOptions from "../filters/useDepartmentOptions";
 import useFilters from "../filters/useFilters";
 import Badge from "../ui/Badge";
-import Modal from "../ui/Modal";
 import RetryButton from "../ui/RetryButton";
+import SidePanel from "../ui/SidePanel";
 import Skeleton from "../ui/Skeleton";
 import { WEEKDAYS, daysOf, formatCalendar, monthLabel, shiftMonth, weekdayIndex } from "../ui/calendarDates";
 import { LEAVE_TYPES } from "./leaveFormat";
@@ -252,18 +252,19 @@ export default function LeaveCalendar({ scope }) {
         </>
       )}
 
-      <Modal
-        isOpen={Boolean(openDay)}
-        onClose={closeDay}
-        title={openDay ? dayLabel(openDay.date) : ""}
-        description={openDay?.holiday && `Holiday: ${openDay.holiday}`}
-      >
-        <ul className="space-y-2">
-          {openDay?.leaves.map((leave) => (
-            <LeaveRow key={leave.id} leave={leave} />
-          ))}
-        </ul>
-      </Modal>
+      {openDay && (
+        <SidePanel
+          onClose={closeDay}
+          title={dayLabel(openDay.date)}
+          description={openDay.holiday && `Holiday: ${openDay.holiday}`}
+        >
+          <ul className="space-y-2">
+            {openDay.leaves.map((leave) => (
+              <LeaveRow key={leave.id} leave={leave} />
+            ))}
+          </ul>
+        </SidePanel>
+      )}
     </div>
   );
 }

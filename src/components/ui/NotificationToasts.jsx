@@ -4,7 +4,7 @@ import useNotificationStore from "../../store/NotificationStore";
 const VISIBLE_MS = 4000;
 
 function Toast({ toast, onDismiss }) {
-  const { id, title, message } = toast;
+  const { id, title, message, isSuccess } = toast;
 
   useEffect(() => {
     const timer = setTimeout(() => onDismiss(id), VISIBLE_MS);
@@ -13,6 +13,11 @@ function Toast({ toast, onDismiss }) {
 
   return (
     <div className="pointer-events-auto flex animate-slide-down items-start gap-3 rounded-xl border border-ink-200 bg-surface px-4 py-3 shadow-pop">
+      {isSuccess && (
+        <svg aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.5l2 2 4-4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      )}
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-semibold text-ink-900">{title}</p>
         {message && <p className="mt-0.5 line-clamp-3 break-words text-xs text-ink-500">{message}</p>}
@@ -34,7 +39,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 /**
- * New notifications, top right. Not SweetAlert: that library shows one popup at
+ * New notifications and what the user just did, top right. Not SweetAlert: that library shows one popup at
  * a time, so a toast would close the dialog someone is answering.
  */
 export default function NotificationToasts() {

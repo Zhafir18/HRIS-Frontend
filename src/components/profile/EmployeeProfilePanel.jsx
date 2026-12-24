@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import { formatCurrency } from "../salary/money";
-import Button from "../ui/Button";
 import Checkbox from "../ui/Checkbox";
 import { confirmDiscard } from "../ui/confirmDialog";
 import { SelectField, TextField } from "../ui/Field";
+import PanelForm from "../ui/PanelForm";
 import SidePanel from "../ui/SidePanel";
 import ContactFields from "./ContactFields";
 import ProfileError from "./ProfileError";
@@ -35,7 +36,7 @@ const FIELDS = [
   "emergency_phone",
 ];
 
-function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSaved }) {
+function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSaved, onCancel }) {
   const [saved] = useState(() => toForm(profile, FIELDS));
   const [form, setForm] = useState(saved);
 
@@ -47,8 +48,7 @@ function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSa
 
   const field = (name) => ({ value: form[name], onChange: (e) => change(name, e.target.value) });
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     setIsSaving(true);
     try {
       const data = toPayload(form);
@@ -59,7 +59,7 @@ function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSa
         ...Object.fromEntries(BPJS.map(({ name }) => [name, form[name] === "true"])),
       });
       onSaved();
-      Swal.fire({ icon: "success", title: "Details saved", timer: 1500, showConfirmButton: false });
+      notify("Details saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save the details", text: errorMessage(err) });
     } finally {
@@ -68,7 +68,7 @@ function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSa
   };
 
   return (
-    <form onSubmit={save} className="space-y-4">
+    <PanelForm onSubmit={save} onCancel={onCancel} isSaving={isSaving} submitLabel="Save details">
       <TextField id="profile-position" label="Position" maxLength={100} {...field("position")} />
       <TextField
         id="profile-join-date"
@@ -127,10 +127,7 @@ function ProfileForm({ userId, profile, isSaving, setIsSaving, setIsEdited, onSa
         ))}
       </fieldset>
       <ContactFields field={field} />
-      <Button type="submit" loading={isSaving} className="w-full">
-        Save details
-      </Button>
-    </form>
+    </PanelForm>
   );
 }
 
@@ -142,7 +139,7 @@ export default function EmployeeProfilePanel({ user, onClose }) {
 
   const close = useCallback(async () => {
     if (isSaving) return;
-    if (isEdited && !(await confirmDiscard("Discard your changes?"))) return;
+    if (isEdited && !(await confirmDiscard())) return;
     onClose();
   }, [isSaving, isEdited, onClose]);
 
@@ -158,6 +155,7 @@ export default function EmployeeProfilePanel({ user, onClose }) {
           setIsSaving={setIsSaving}
           setIsEdited={setIsEdited}
           onSaved={onClose}
+          onCancel={close}
         />
       )}
     </SidePanel>

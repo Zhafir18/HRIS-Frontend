@@ -9,9 +9,10 @@ import RetryButton from "../components/ui/RetryButton";
 import useLeaveStore from "../store/LeaveStore";
 import Wrapper from "../components/layouts/Wrapper";
 import Button from "../components/ui/Button";
-import Modal from "../components/ui/Modal";
+import FormPanel from "../components/ui/FormPanel";
 import Pagination from "../components/ui/Pagination";
 import Swal from "sweetalert2";
+import { notify } from "../store/NotificationStore";
 import LeaveBalanceCard from "../components/leaves/LeaveBalanceCard";
 import LeavePreview from "../components/leaves/LeavePreview";
 import { LEAVE_TYPES, formatDate } from "../components/leaves/leaveFormat";
@@ -22,6 +23,7 @@ import { TextField, SelectField, TextareaField } from "../components/ui/Field";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../components/ui/Table";
 
 const PAGE_SIZE = 8;
+const EMPTY_FORM = { start_date: "", end_date: "", type: "ANNUAL", reason: "" };
 const FILTERS = { status: choice(REQUEST_STATUSES) };
 
 export default function LeaveRequests() {
@@ -31,12 +33,7 @@ export default function LeaveRequests() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const [formData, setFormData] = useState({
-    start_date: "",
-    end_date: "",
-    type: "ANNUAL",
-    reason: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   // The card stays hidden without a balance.
   const loadBalance = useCallback(() => fetchBalance().catch(() => {}), [fetchBalance]);
@@ -50,21 +47,18 @@ export default function LeaveRequests() {
     loadBalance();
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const openForm = () => {
+    setFormData(EMPTY_FORM);
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async () => {
     setIsSaving(true);
     try {
       await applyLeave(formData);
       setIsModalOpen(false);
       reload();
-      setFormData({ start_date: "", end_date: "", type: "ANNUAL", reason: "" });
-      Swal.fire({
-        icon: "success",
-        title: "Request submitted",
-        text: "It has been sent for approval.",
-        timer: 2000,
-        showConfirmButton: false,
-      });
+      notify("Request submitted", "It has been sent for approval.");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -94,12 +88,7 @@ export default function LeaveRequests() {
     try {
       await deleteLeave(id);
       reload();
-      Swal.fire({
-        icon: "success",
-        title: "Request cancelled",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify("Request cancelled");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -116,7 +105,7 @@ export default function LeaveRequests() {
           title="My leave requests"
           description="Submit time off and track approval status."
         >
-          <Button onClick={() => setIsModalOpen(true)}>Request leave</Button>
+          <Button onClick={openForm}>Request leave</Button>
         </PageHeader>
 
         <LeaveBalanceCard balance={balance} />
@@ -191,14 +180,16 @@ export default function LeaveRequests() {
           onPageChange={list.setPage}
         />
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          isBusy={isSaving}
-          title="Request leave"
-          description="Fill in the dates and a short reason."
-        >
-          <form onSubmit={handleSubmit} className="space-y-4">
+        {isModalOpen && (
+          <FormPanel
+            title="Request leave"
+            description="Fill in the dates and a short reason."
+            values={formData}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            isSaving={isSaving}
+            submitLabel="Submit request"
+          >
             <div className="grid grid-cols-2 gap-3">
               <TextField
                 id="start_date"
@@ -254,22 +245,8 @@ export default function LeaveRequests() {
                 setFormData({ ...formData, reason: e.target.value })
               }
             />
-
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                Submit request
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../store/NotificationStore";
 import api from "../api/axios";
 import Wrapper from "../components/layouts/Wrapper";
 import FilterBar from "../components/filters/FilterBar";
 import StatusFilter from "../components/filters/StatusFilter";
 import useTab from "../components/filters/useTab";
-import RequestForm from "../components/requests/RequestForm";
+import CorrectionPanel from "../components/requests/CorrectionPanel";
+import OvertimePanel from "../components/requests/OvertimePanel";
 import RequestList from "../components/requests/RequestList";
 import { REQUEST_KINDS, REQUEST_TABS } from "../components/requests/requestKinds";
 import useRequestList from "../components/requests/useRequestList";
@@ -17,17 +19,19 @@ import { errorMessage } from "../store/TaskStore";
 const TEXTS = {
   corrections: {
     button: "Request correction",
+    FormPanel: CorrectionPanel,
     description: "Ask for the right times on a day you could not check in or out.",
   },
   overtime: {
     button: "Request overtime",
+    FormPanel: OvertimePanel,
     description: "An end time at or before the start time means the next day.",
   },
 };
 
 function MyRequestList({ tab }) {
   const kind = REQUEST_KINDS[tab];
-  const { button, description } = TEXTS[tab];
+  const { button, description, FormPanel } = TEXTS[tab];
   const { list, filters } = useRequestList(kind.path, "my");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const closeForm = () => setIsFormOpen(false);
@@ -47,7 +51,7 @@ function MyRequestList({ tab }) {
     if (!isConfirmed) return;
     try {
       await api.delete(`${kind.path}/${id}`);
-      Swal.fire({ icon: "success", title: "Request cancelled", timer: 1800, showConfirmButton: false });
+      notify("Request cancelled");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not cancel", text: errorMessage(err) });
     }
@@ -88,10 +92,7 @@ function MyRequestList({ tab }) {
       />
 
       {isFormOpen && (
-        <RequestForm
-          tab={tab}
-          title={button}
-          description={description}
+        <FormPanel
           onClose={closeForm}
           onSaved={() => {
             closeForm();

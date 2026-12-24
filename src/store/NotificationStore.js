@@ -6,6 +6,10 @@ import { io } from "socket.io-client";
 const MAX_TOASTS = 3;
 let lastToastId = 0;
 
+const addToast = (toast) => (state) => ({
+  toasts: [{ id: ++lastToastId, ...toast }, ...state.toasts].slice(0, MAX_TOASTS),
+});
+
 const useNotificationStore = create((set, get) => ({
   notifications: [],
   toasts: [], // newest first
@@ -34,10 +38,7 @@ const useNotificationStore = create((set, get) => ({
       set((state) => ({
         notifications: [notification, ...state.notifications],
         unreadCount: state.unreadCount + 1,
-        toasts: [
-          { id: ++lastToastId, title: notification.title, message: notification.message },
-          ...state.toasts,
-        ].slice(0, MAX_TOASTS),
+        ...addToast({ title: notification.title, message: notification.message })(state),
       }));
     });
 
@@ -101,5 +102,9 @@ const useNotificationStore = create((set, get) => ({
     }
   }
 }));
+
+/** Tells that something the user did has worked. */
+export const notify = (title, message) =>
+  useNotificationStore.setState(addToast({ title, message, isSuccess: true }));
 
 export default useNotificationStore;

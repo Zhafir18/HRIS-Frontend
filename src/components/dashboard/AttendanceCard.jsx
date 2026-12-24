@@ -4,9 +4,10 @@ import { formatTime } from "../attendance/attendanceFormat";
 import { wibDate, wibDay } from "../attendance/workHours";
 import Button from "../ui/Button";
 import { useState, useEffect } from "react";
-import UploadModal from "./UploadModal";
+import UploadPanel from "./UploadPanel";
 import useAttendanceStore from "../../store/AttendanceStore";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import LocationMap from "../ui/LocationMap";
 
 const getBrowserLocation = () =>
@@ -89,22 +90,10 @@ export default function AttendanceCard({ data }) {
 
       if (currentMode === "check-in") {
         await checkIn(payload);
-        Swal.fire({
-          icon: "success",
-          title: "Checked in",
-          text: "Your attendance has been recorded.",
-          timer: 2500,
-          showConfirmButton: false,
-        });
+        notify("Checked in", "Your attendance has been recorded.");
       } else {
         await checkOut(payload);
-        Swal.fire({
-          icon: "success",
-          title: "Checked out",
-          text: "Have a good rest of your day.",
-          timer: 2500,
-          showConfirmButton: false,
-        });
+        notify("Checked out", "Have a good rest of your day.");
       }
 
       setIsModalOpen(false);
@@ -205,13 +194,14 @@ export default function AttendanceCard({ data }) {
         longitude={todayAttendance?.longitude}
       />
 
-      <UploadModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onConfirm={handleConfirm}
-        mode={modalMode}
-        loading={loading || isSaving}
-      />
+      {isModalOpen && (
+        <UploadPanel
+          onClose={() => setIsModalOpen(false)}
+          onConfirm={handleConfirm}
+          mode={modalMode}
+          loading={loading || isSaving}
+        />
+      )}
     </div>
   );
 }

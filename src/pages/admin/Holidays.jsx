@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import { wibDate } from "../../components/attendance/workHours";
 import Wrapper from "../../components/layouts/Wrapper";
 import Button from "../../components/ui/Button";
 import { TextField } from "../../components/ui/Field";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import PageHeader from "../../components/ui/PageHeader";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 import useLeaveStore from "../../store/LeaveStore";
@@ -56,15 +57,14 @@ export default function Holidays() {
     setEditing(holiday || {});
   };
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     setIsSaving(true);
     try {
       await saveHoliday(editing.id, form);
       setEditing(null);
       setYear(form.date.slice(0, 4));
       load();
-      Swal.fire({ icon: "success", title: "Holiday saved", timer: 1500, showConfirmButton: false });
+      notify("Holiday saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save holiday", text: errorMessage(err) });
     } finally {
@@ -155,13 +155,15 @@ export default function Holidays() {
           </TBody>
         </TableWrapper>
 
-        <Modal
-          isOpen={Boolean(editing)}
-          onClose={closeModal}
-          isBusy={isSaving}
-          title={editing?.id ? "Edit holiday" : "Add holiday"}
-        >
-          <form onSubmit={save} className="space-y-4">
+        {editing && (
+          <FormPanel
+            title={editing?.id ? "Edit holiday" : "Add holiday"}
+            values={form}
+            onClose={closeModal}
+            onSubmit={save}
+            isSaving={isSaving}
+            submitLabel="Save holiday"
+          >
             <TextField
               id="holiday-date"
               label="Date"
@@ -179,16 +181,8 @@ export default function Holidays() {
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
-            <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                Save holiday
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

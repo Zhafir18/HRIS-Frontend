@@ -1,6 +1,6 @@
 import Pagination from "../../components/ui/Pagination";
 import EmployeeProfilePanel from "../../components/profile/EmployeeProfilePanel";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import { useEffect, useState } from "react";
 import usePagedList from "../../api/usePagedList";
 import FilterBar from "../../components/filters/FilterBar";
@@ -14,6 +14,7 @@ import { formatDate } from "../../store/TaskStore";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import Badge from "../../components/ui/Badge";
@@ -89,8 +90,7 @@ export default function Users() {
     setIsModalOpen(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     const isEdit = Boolean(selectedUser);
     // API menolak string kosong: departemen kosong dikirim null, password kosong tidak dikirim.
     const { password, ...rest } = formData;
@@ -109,12 +109,7 @@ export default function Users() {
       if (!isEdit) list.setPage(1); // a new user belongs on the first page
       reload();
       setIsModalOpen(false);
-      Swal.fire({
-        icon: "success",
-        title: selectedUser ? "Changes saved" : "User created",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(selectedUser ? "Changes saved" : "User created");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -140,12 +135,7 @@ export default function Users() {
     try {
       await deleteUser(id);
       reload();
-      Swal.fire({
-        icon: "success",
-        title: "User deleted",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify("User deleted");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -269,18 +259,20 @@ export default function Users() {
 
         {detailsOf && <EmployeeProfilePanel user={detailsOf} onClose={closeDetails} />}
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          isBusy={isSaving}
-          title={selectedUser ? "Edit user" : "Add user"}
-          description={
-            selectedUser
-              ? "Update account details and access level."
-              : "Create a new account for a team member."
-          }
-        >
-          <form onSubmit={handleSubmit} className="space-y-4">
+        {isModalOpen && (
+          <FormPanel
+            title={selectedUser ? "Edit user" : "Add user"}
+            description={
+              selectedUser
+                ? "Update account details and access level."
+                : "Create a new account for a team member."
+            }
+            values={formData}
+            onClose={() => setIsModalOpen(false)}
+            onSubmit={handleSubmit}
+            isSaving={isSaving}
+            submitLabel={selectedUser ? "Save changes" : "Create user"}
+          >
             <TextField
               id="username"
               name="username"
@@ -357,22 +349,8 @@ export default function Users() {
                 </option>
               ))}
             </SelectField>
-
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={() => setIsModalOpen(false)}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                {selectedUser ? "Save changes" : "Create user"}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

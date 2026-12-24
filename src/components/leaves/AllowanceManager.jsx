@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import usePagedList from "../../api/usePagedList";
 import useLeaveStore from "../../store/LeaveStore";
 import { errorMessage } from "../../store/TaskStore";
@@ -9,9 +10,8 @@ import NoResults from "../filters/NoResults";
 import { ID, TEXT } from "../filters/filterFields";
 import useDepartmentOptions from "../filters/useDepartmentOptions";
 import useFilters from "../filters/useFilters";
-import Button from "../ui/Button";
 import { TextField } from "../ui/Field";
-import Modal from "../ui/Modal";
+import FormPanel from "../ui/FormPanel";
 import Pagination from "../ui/Pagination";
 import RetryButton from "../ui/RetryButton";
 import BalanceTable from "./BalanceTable";
@@ -37,8 +37,7 @@ export default function AllowanceManager() {
     setEditing(row);
   };
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     setIsSaving(true);
     try {
       await updateAllowance(editing.user.id, {
@@ -47,7 +46,7 @@ export default function AllowanceManager() {
       });
       setEditing(null);
       list.reload();
-      Swal.fire({ icon: "success", title: "Allowance saved", timer: 1800, showConfirmButton: false });
+      notify("Allowance saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save allowance", text: errorMessage(err) });
     } finally {
@@ -94,14 +93,16 @@ export default function AllowanceManager() {
         onPageChange={list.setPage}
       />
 
-      <Modal
-        isOpen={Boolean(editing)}
-        onClose={closeModal}
-        isBusy={isSaving}
-        title={`Annual leave for ${editing?.user.username}`}
-        description={`Changes apply to ${balance?.year}.`}
-      >
-        <form onSubmit={save} className="space-y-4">
+      {editing && (
+        <FormPanel
+          title={`Annual leave for ${editing.user.username}`}
+          description={`Changes apply to ${balance.year}.`}
+          values={form}
+          onClose={closeModal}
+          onSubmit={save}
+          isSaving={isSaving}
+          submitLabel="Save changes"
+        >
           <TextField
             id="quota"
             label="Yearly quota"
@@ -122,7 +123,7 @@ export default function AllowanceManager() {
             max={365}
             step={1}
             required
-            hint={`Added once to ${balance?.year}. Use a negative number to take days away.`}
+            hint={`Added once to ${balance.year}. Use a negative number to take days away.`}
             value={form.adjustment}
             onChange={(e) => setForm({ ...form, adjustment: e.target.value })}
           />
@@ -130,16 +131,8 @@ export default function AllowanceManager() {
             Left after this change:{" "}
             <span className="font-medium text-ink-900">{formatDays(left)}</span>
           </p>
-          <div className="flex gap-2 pt-1">
-            <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={isSaving} className="flex-1">
-              Save changes
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        </FormPanel>
+      )}
     </div>
   );
 }

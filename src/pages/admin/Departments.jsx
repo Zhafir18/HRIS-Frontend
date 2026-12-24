@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import { TextField, SelectField, TextareaField } from "../../components/ui/Field";
@@ -56,8 +57,7 @@ export default function Departments() {
     setIsModalOpen(false);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setIsSaving(true);
     try {
       if (selectedDept) {
@@ -70,12 +70,7 @@ export default function Departments() {
       }
       fetchDepartments();
       closeModal();
-      Swal.fire({
-        icon: "success",
-        title: selectedDept ? "Department updated" : "Department created",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(selectedDept ? "Department updated" : "Department created");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -105,12 +100,7 @@ export default function Departments() {
     try {
       await deleteDepartment(id);
       fetchDepartments();
-      Swal.fire({
-        icon: "success",
-        title: "Department deleted",
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify("Department deleted");
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -170,13 +160,15 @@ export default function Departments() {
           </TBody>
         </TableWrapper>
 
-        <Modal
-          isOpen={isModalOpen}
-          onClose={closeModal}
-          isBusy={isSaving}
-          title={selectedDept ? "Edit department" : "Add department"}
-        >
-          <form onSubmit={handleSubmit} className="space-y-4">
+        {isModalOpen && (
+          <FormPanel
+            title={selectedDept ? "Edit department" : "Add department"}
+            values={formData}
+            onClose={closeModal}
+            onSubmit={handleSubmit}
+            isSaving={isSaving}
+            submitLabel={selectedDept ? "Save changes" : "Create department"}
+          >
             <TextField
               id="dept-name"
               label="Department name"
@@ -216,22 +208,8 @@ export default function Departments() {
                 ))}
               </SelectField>
             )}
-
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="secondary"
-                className="flex-1"
-                onClick={closeModal}
-                disabled={isSaving}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={isSaving} className="flex-1">
-                {selectedDept ? "Save changes" : "Create department"}
-              </Button>
-            </div>
-          </form>
-        </Modal>
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

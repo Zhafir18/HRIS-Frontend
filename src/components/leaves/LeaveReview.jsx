@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import usePagedList from "../../api/usePagedList";
 import useLeaveStore from "../../store/LeaveStore";
 import { errorMessage } from "../../store/TaskStore";
@@ -9,9 +10,8 @@ import { DATE, ID, REQUEST_STATUSES, TEXT, choice } from "../filters/filterField
 import useFilters from "../filters/useFilters";
 import FilterSelect from "../filters/FilterSelect";
 import Badge, { StatusBadge } from "../ui/Badge";
-import Button from "../ui/Button";
 import { TextareaField } from "../ui/Field";
-import Modal from "../ui/Modal";
+import FormPanel from "../ui/FormPanel";
 import Pagination from "../ui/Pagination";
 import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
@@ -73,12 +73,7 @@ export default function LeaveReview({ scope }) {
       await updateLeaveStatus(target.leave.id, target.action, note);
       setTarget(null);
       list.reload();
-      Swal.fire({
-        icon: "success",
-        title: `Request ${target.action.toLowerCase()}`,
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(`Request ${target.action.toLowerCase()}`);
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not update request", text: errorMessage(err) });
     } finally {
@@ -185,70 +180,57 @@ export default function LeaveReview({ scope }) {
         onPageChange={list.setPage}
       />
 
-      <Modal
-        isOpen={Boolean(target)}
-        onClose={closeModal}
-        isBusy={isSaving}
-        title={isApproving ? "Approve leave request" : "Reject leave request"}
-        description="The employee will be notified of your decision."
-      >
-        {target && (
-          <div className="space-y-4">
-            <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
-              {[
-                ["Employee", target.leave.user?.username],
-                ["Type", LEAVE_TYPES[target.leave.type] || target.leave.type],
-                [
-                  "Dates",
-                  `${formatDate(target.leave.start_date)} – ${formatDate(target.leave.end_date)}`,
-                ],
-                target.leave.work_days != null && [
-                  "Working days",
-                  formatDays(target.leave.work_days),
-                ],
-                target.leave.also_off?.length > 0 && ["Also off", target.leave.also_off.join(", ")],
-                ["Reason", target.leave.reason],
-              ]
-                .filter(Boolean)
-                .map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4">
-                    <dt className="shrink-0 text-ink-500">{label}</dt>
-                    <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
-                  </div>
-                ))}
-            </dl>
+      {target && (
+        <FormPanel
+          title={isApproving ? "Approve leave request" : "Reject leave request"}
+          description="The employee will be notified of your decision."
+          values={note}
+          onClose={closeModal}
+          onSubmit={confirm}
+          isSaving={isSaving}
+          submitLabel={isApproving ? "Approve" : "Reject"}
+          submitVariant={isApproving ? "success" : "danger"}
+        >
+          <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
+            {[
+              ["Employee", target.leave.user?.username],
+              ["Type", LEAVE_TYPES[target.leave.type] || target.leave.type],
+              [
+                "Dates",
+                `${formatDate(target.leave.start_date)} – ${formatDate(target.leave.end_date)}`,
+              ],
+              target.leave.work_days != null && [
+                "Working days",
+                formatDays(target.leave.work_days),
+              ],
+              target.leave.also_off?.length > 0 && ["Also off", target.leave.also_off.join(", ")],
+              ["Reason", target.leave.reason],
+            ]
+              .filter(Boolean)
+              .map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <dt className="shrink-0 text-ink-500">{label}</dt>
+                  <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
+                </div>
+              ))}
+          </dl>
 
-            {!isApproving && target.leave.status === "APPROVED" && (
-              <p className="text-sm text-ink-600">
-                This leave was already approved. Rejecting it gives the days back.
-              </p>
-            )}
+          {!isApproving && target.leave.status === "APPROVED" && (
+            <p className="text-sm text-ink-600">
+              This leave was already approved. Rejecting it gives the days back.
+            </p>
+          )}
 
-            <TextareaField
-              id="admin-note"
-              label="Note to employee (optional)"
-              rows={3}
-              placeholder={isApproving ? "Enjoy your time off!" : "Reason for rejection"}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-
-            <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-                Cancel
-              </Button>
-              <Button
-                onClick={confirm}
-                loading={isSaving}
-                className="flex-1"
-                variant={isApproving ? "success" : "danger"}
-              >
-                {isApproving ? "Approve" : "Reject"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+          <TextareaField
+            id="admin-note"
+            label="Note to employee (optional)"
+            rows={3}
+            placeholder={isApproving ? "Enjoy your time off!" : "Reason for rejection"}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </FormPanel>
+      )}
     </div>
   );
 }
