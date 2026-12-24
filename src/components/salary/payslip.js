@@ -9,6 +9,17 @@ export const periodLabel = (year, month) =>
     timeZone: "UTC",
   });
 
+/** "2026-12" as { year, month }, how the API takes it. */
+export const splitMonth = (value) => {
+  const [year, month] = value.split("-").map(Number);
+  return { year, month };
+};
+
+export const monthLabel = (value) => {
+  const { year, month } = splitMonth(value);
+  return periodLabel(year, month);
+};
+
 // Slips from before paid_at existed only have the day of their last change.
 export const paymentDate = ({ status, paid_at, updated_at }) =>
   status === "PAID" ? formatInstant(paid_at ?? updated_at) : "—";
@@ -79,6 +90,14 @@ export const followBase = ({ lines, keptKinds, labels, attendance, base }) => {
     return [...result.slice(0, position), line, ...result.slice(position)];
   }, lines);
 };
+
+/** A form line for the API. An absence deduction also lowers the taxed income. */
+export const toItem = ({ type, label, amount, kind }) => ({
+  type,
+  label: label.trim(),
+  amount: Number(amount),
+  ...(kind && type === "DEDUCTION" && { kind: "ATTENDANCE" }),
+});
 
 /** Base salary plus earnings minus deductions, in cents to avoid rounding drift. */
 export const netPay = (base, lines) =>
