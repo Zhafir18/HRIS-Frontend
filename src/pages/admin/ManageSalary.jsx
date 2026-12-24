@@ -5,7 +5,8 @@ import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import Wrapper from "../../components/layouts/Wrapper";
 import { formatCurrency } from "../../components/salary/money";
-import OvertimeRate from "../../components/salary/OvertimeRate";
+import BulkPayslipForm from "../../components/salary/BulkPayslipForm";
+import PayrollSettings from "../../components/salary/PayrollSettings";
 import { periodLabel } from "../../components/salary/payslip";
 import PayslipForm from "../../components/salary/PayslipForm";
 import PayslipPanel from "../../components/salary/PayslipPanel";
@@ -27,12 +28,18 @@ export default function ManageSalary() {
   const { userOptions, userOptionsError, fetchUserOptions } = useAdminStore();
   const list = usePagedList("/salary", PAGE_SIZE);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [selected, setSelected] = useState(null);
   const closePanel = useCallback(() => setSelected(null), []);
 
   useEffect(() => {
     fetchUserOptions();
   }, [fetchUserOptions]);
+
+  const showNewest = () => {
+    list.setPage(1);
+    list.reload();
+  };
 
   const handleUpdateStatus = async (id, status) => {
     try {
@@ -73,10 +80,13 @@ export default function ManageSalary() {
           title="Salaries"
           description="Issue salary slips and track payments."
         >
+          <Button variant="secondary" onClick={() => setIsBulkOpen(true)}>
+            Create for a department
+          </Button>
           <Button onClick={() => setIsFormOpen(true)}>Create payslip</Button>
         </PageHeader>
 
-        <OvertimeRate />
+        <PayrollSettings />
 
         <TableWrapper>
           <THead>
@@ -159,6 +169,7 @@ export default function ManageSalary() {
         />
 
         {selected && <PayslipPanel slip={selected} onClose={closePanel} />}
+        {isBulkOpen && <BulkPayslipForm onClose={() => setIsBulkOpen(false)} onSaved={showNewest} />}
         {isFormOpen && (
           <PayslipForm
             employees={userOptions}
@@ -167,8 +178,7 @@ export default function ManageSalary() {
             onClose={() => setIsFormOpen(false)}
             onSaved={() => {
               setIsFormOpen(false);
-              list.setPage(1);
-              list.reload();
+              showNewest();
             }}
           />
         )}

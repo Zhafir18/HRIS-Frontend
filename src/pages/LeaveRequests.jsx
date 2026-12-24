@@ -184,6 +184,7 @@ export default function LeaveRequests() {
                 label="Start date"
                 type="date"
                 required
+                rangeEnd={formData.end_date}
                 value={formData.start_date}
                 onChange={(e) =>
                   setFormData({ ...formData, start_date: e.target.value })
@@ -195,6 +196,7 @@ export default function LeaveRequests() {
                 type="date"
                 required
                 min={formData.start_date || undefined}
+                rangeStart={formData.start_date}
                 value={formData.end_date}
                 onChange={(e) =>
                   setFormData({ ...formData, end_date: e.target.value })

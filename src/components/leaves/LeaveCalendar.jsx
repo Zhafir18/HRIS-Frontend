@@ -7,9 +7,9 @@ import Badge from "../ui/Badge";
 import Modal from "../ui/Modal";
 import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
+import { WEEKDAYS, daysOf, formatCalendar, monthLabel, shiftMonth, weekdayIndex } from "../ui/calendarDates";
 import { LEAVE_TYPES } from "./leaveFormat";
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS_AROUND = 12;
 const MAX_PER_DAY = 3;
 const NOT_LOADED = { key: "", data: null, error: "" };
@@ -17,22 +17,7 @@ const NOT_LOADED = { key: "", data: null, error: "" };
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
-// Calendar dates have no time zone, so all of this counts in UTC.
-const shiftMonth = (month, by) => {
-  const [year, number] = month.split("-").map(Number);
-  return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);
-};
-
-const daysOf = (month) => {
-  const [year, number] = month.split("-").map(Number);
-  const count = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
-};
-
-const format = (date, options) => new Date(date).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
-const monthLabel = (month) => format(`${month}-01`, { month: "long", year: "numeric" });
-const dayLabel = (date) => format(date, { weekday: "long", day: "numeric", month: "long" });
-const weekdayIndex = (date) => (new Date(date).getUTCDay() + 6) % 7; // Monday = 0
+const dayLabel = (date) => formatCalendar(date, { weekday: "long", day: "numeric", month: "long" });
 
 function LeaveRow({ leave }) {
   return (

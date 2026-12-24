@@ -12,26 +12,13 @@ import RetryButton from "../ui/RetryButton";
 import Skeleton from "../ui/Skeleton";
 import AttendanceFigures from "./AttendanceFigures";
 import { formatCurrency } from "./money";
-import { MAX_LINES, followBase, netPay, newLine, periodLabel, toLines } from "./payslip";
+import Notice from "./Notice";
+import { MAX_LINES, followBase, monthLabel, netPay, newLine, splitMonth, toItem, toLines } from "./payslip";
+import StatutoryFields from "./StatutoryFields";
+import useStatutory from "./useStatutory";
 
 const MONTHS_BACK = 24;
 const NOT_LOADED = { key: "", draft: null, error: "" };
-
-const splitMonth = (value) => {
-  const [year, month] = value.split("-").map(Number);
-  return { year, month };
-};
-
-const labelOf = (value) => {
-  const { year, month } = splitMonth(value);
-  return periodLabel(year, month);
-};
-
-function Notice({ children }) {
-  return (
-    <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">{children}</p>
-  );
-}
 
 function LineFields({ line, number, onChange, onRemove }) {
   const change = (name) => (e) => onChange({ [name]: e.target.value });
@@ -84,6 +71,8 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
   const [lines, setLines] = useState([]);
   const [keptKinds, setKeptKinds] = useState([]); // suggestions changed or removed by hand
   const [labels, setLabels] = useState({}); // new names of suggestions, by kind
+  const [isAuto, setIsAuto] = useState(true); // BPJS and PPh 21
+  const [isLeaving, setIsLeaving] = useState(false);
   const [isEdited, setIsEdited] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -104,6 +93,8 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
         setLines(toLines(draft.items));
         setKeptKinds([]);
         setLabels({});
+        setIsLeaving(false);
+        setIsAuto(true);
       })
       .catch((err) => isCurrent && setLoaded({ key, draft: null, error: errorMessage(err) }));
     return () => {
@@ -112,7 +103,22 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
   }, [key, version]);
 
   const { draft, error } = loaded.key === key ? loaded : NOT_LOADED;
-  const net = netPay(base, lines);
+  const period = splitMonth(selection.period);
+  const slip = { user_id: selection.user_id, ...period, base_salary: Number(base), is_final: isLeaving };
+  const statutory = useStatutory(
+    // Lines that are still being typed: without an amount they do not count, without a label they do.
+    draft && isAuto
+      ? {
+          ...slip,
+          items: lines
+            .map(toItem)
+            .filter(({ amount }) => amount > 0)
+            .map((item) => ({ ...item, label: item.label || "Line" })),
+        }
+      : null,
+  );
+  const net = isAuto ? statutory.data?.net : netPay(base, lines);
+  const isReady = draft && (!isAuto || statutory.isCurrent);
   const isNegative = net < 0;
   // A typed base salary can add suggestions to a list that is already full.
   const hasTooMany = lines.length > MAX_LINES;
@@ -163,19 +169,22 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
 
   const save = async (e) => {
     e.preventDefault();
-    if (!draft || isNegative || hasTooMany) return;
+    if (!isReady || isNegative || hasTooMany) return;
     setIsSaving(true);
     try {
-      await api.post("/salary", {
-        user_id: selection.user_id,
-        ...splitMonth(selection.period),
-        base_salary: Number(base),
-        items: lines.map(({ type, label, amount }) => ({ type, label: label.trim(), amount: Number(amount) })),
-      });
+      const { is_final, ...manual } = slip;
+      const calculated = isAuto && {
+        auto_statutory: true,
+        is_final,
+        expected_net: net,
+        expected_tax: statutory.data.tax?.withheld ?? null,
+      };
+      await api.post("/salary", { ...manual, items: lines.map(toItem), ...calculated });
       onSaved();
       Swal.fire({ icon: "success", title: "Payslip created", timer: 1800, showConfirmButton: false });
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not create the payslip", text: errorMessage(err) });
+      statutory.reload();
     } finally {
       setIsSaving(false);
     }
@@ -219,7 +228,7 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
           >
             {months.map((value) => (
               <option key={value} value={value}>
-                {labelOf(value)}
+                {monthLabel(value)}
               </option>
             ))}
           </SelectField>
@@ -258,11 +267,11 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
         {draft && (
           <>
             {!draft.month_finished && (
-              <Notice>{labelOf(selection.period)} is not over yet, so these figures can still change.</Notice>
+              <Notice>{monthLabel(selection.period)} is not over yet, so these figures can still change.</Notice>
             )}
             {!draft.has_holidays && (
               <Notice>
-                No holidays are listed for {labelOf(selection.period)}. If there were any, add them on the Holidays
+                No holidays are listed for {monthLabel(selection.period)}. If there were any, add them on the Holidays
                 page first, or they count as absent.
               </Notice>
             )}
@@ -300,7 +309,7 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
                   />
                 ))}
               </ul>
-              {lines.length === 0 && <p className="text-sm text-ink-500">No lines. The net pay is the base salary.</p>}
+              {lines.length === 0 && <p className="text-sm text-ink-500">No lines.</p>}
               {draft.attendance.overtime_hours > 0 && !draft.overtime_rate && (
                 <p className="text-sm text-ink-500">Overtime is not included: no rate per hour is set.</p>
               )}
@@ -318,16 +327,31 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
                 </p>
               )}
             </fieldset>
+
+            <StatutoryFields
+              isOn={isAuto}
+              onToggle={(e) => {
+                setIsAuto(e.target.checked);
+                setIsEdited(true);
+              }}
+              isLeaving={isLeaving}
+              onLeaving={(e) => {
+                setIsLeaving(e.target.checked);
+                setIsEdited(true);
+              }}
+              isDecember={period.month === 12}
+              result={statutory}
+            />
           </>
         )}
 
         {/* Stays in view while the lines scroll; covers the padding of the dialog. */}
-        <div className="sticky -bottom-5 -mx-5 -mb-5 space-y-3 border-t border-ink-200 bg-surface px-5 py-4">
+        <div className="sticky -bottom-5 -mx-5 !-mb-5 space-y-3 border-t border-ink-200 bg-surface px-5 py-4">
           {draft && (
             <div role="status">
               <p className="flex justify-between gap-4 text-base font-semibold text-ink-900">
                 <span>Net pay</span>
-                <span className="tabular-nums">{formatCurrency(net)}</span>
+                <span className="tabular-nums">{isReady ? formatCurrency(net) : statutory.error ? "—" : "Calculating…"}</span>
               </p>
               {isNegative && (
                 <p className="mt-1 text-sm text-rose-600">
@@ -340,7 +364,7 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
             <Button variant="secondary" className="flex-1" onClick={close} disabled={isSaving}>
               Cancel
             </Button>
-            <Button type="submit" loading={isSaving} disabled={!draft || isNegative || hasTooMany} className="flex-1">
+            <Button type="submit" loading={isSaving} disabled={!isReady || isNegative || hasTooMany} className="flex-1">
               Create payslip
             </Button>
           </div>
