@@ -1,11 +1,9 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Calendar from "./Calendar";
+import { EARLIEST, LATEST } from "./calendarDates";
 import PickerField from "./PickerField";
 import { DATE_TEXT } from "./pickerText";
-
-const EARLIEST = "1900-01-01";
-const LATEST = "2100-12-31";
 
 // On a phone the calendar takes the place of the keyboard.
 const isTouch = window.matchMedia("(pointer: coarse)").matches;

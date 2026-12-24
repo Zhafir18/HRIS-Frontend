@@ -21,6 +21,9 @@ export const formatDate = (value) =>
     year: "numeric",
   });
 
+export const isOverdue = ({ due_date, status }) =>
+  Boolean(due_date) && status !== "done" && due_date < new Date().toLocaleDateString("en-CA");
+
 const emptyBoard = { department: null, isHead: false, members: [], tasks: [] };
 
 // Only the latest board request may write its result.

@@ -1,41 +1,34 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import usePagedList from "../../api/usePagedList";
 import useLeaveStore from "../../store/LeaveStore";
 import { errorMessage } from "../../store/TaskStore";
+import FilterBar from "../filters/FilterBar";
+import FilterSelect from "../filters/FilterSelect";
+import NoResults from "../filters/NoResults";
+import { ID, TEXT } from "../filters/filterFields";
+import useDepartmentOptions from "../filters/useDepartmentOptions";
+import useFilters from "../filters/useFilters";
 import Button from "../ui/Button";
 import { TextField } from "../ui/Field";
 import Modal from "../ui/Modal";
 import Pagination from "../ui/Pagination";
-import SearchInput from "../ui/SearchInput";
+import RetryButton from "../ui/RetryButton";
 import BalanceTable from "./BalanceTable";
 import { formatDays } from "./leaveFormat";
 
 const PAGE_SIZE = 10;
+const FILTERS = { search: TEXT, department_id: ID };
 
 export default function AllowanceManager() {
-  const { allowances, fetchAllowances, updateAllowance, loading } = useLeaveStore();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const updateAllowance = useLeaveStore((state) => state.updateAllowance);
+  const filters = useFilters(FILTERS);
+  const { values, set } = filters;
+  const list = usePagedList("/leave-allowances", PAGE_SIZE, filters.params, filters.paging);
+  const departments = useDepartmentOptions();
   const [editing, setEditing] = useState(null); // { user, balance }
   const [form, setForm] = useState({ quota: "", adjustment: "" });
   const [isSaving, setIsSaving] = useState(false);
-
-  const load = useCallback(
-    () =>
-      fetchAllowances({ page, limit: PAGE_SIZE, search: search || undefined }).catch((err) =>
-        Swal.fire({ icon: "error", title: "Could not load allowances", text: errorMessage(err) }),
-      ),
-    [fetchAllowances, page, search],
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const changeSearch = (value) => {
-    setSearch(value);
-    setPage(1);
-  };
 
   const closeModal = useCallback(() => setEditing(null), []);
 
@@ -53,7 +46,7 @@ export default function AllowanceManager() {
         adjustment: Number(form.adjustment),
       });
       setEditing(null);
-      load();
+      list.reload();
       Swal.fire({ icon: "success", title: "Allowance saved", timer: 1800, showConfirmButton: false });
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save allowance", text: errorMessage(err) });
@@ -69,26 +62,36 @@ export default function AllowanceManager() {
 
   return (
     <div className="space-y-4">
-      <SearchInput
-        value={search}
-        onChange={(e) => changeSearch(e.target.value)}
-        onClear={() => changeSearch("")}
-        placeholder="Search employee"
-        className="w-full sm:w-64"
-      />
+      <FilterBar filters={filters} list={list} unit={["employee", "employees"]} searchLabel="Search name or email">
+        <FilterSelect
+          label="Department"
+          allLabel="All departments"
+          options={departments}
+          value={values.department_id}
+          onChange={(department_id) => set({ department_id })}
+        />
+      </FilterBar>
 
       <BalanceTable
-        rows={allowances.items}
-        loading={loading}
-        emptyText="No employees match this search."
+        rows={list.items}
+        loading={list.isLoading}
+        emptyText={
+          list.error ? (
+            <>
+              Could not load the allowances: {list.error} <RetryButton onClick={list.reload} />
+            </>
+          ) : (
+            <NoResults filters={filters}>No employees yet.</NoResults>
+          )
+        }
         onEdit={open}
       />
 
       <Pagination
-        currentPage={page}
-        totalItems={allowances.total}
+        currentPage={list.page}
+        totalItems={list.total}
         itemsPerPage={PAGE_SIZE}
-        onPageChange={setPage}
+        onPageChange={list.setPage}
       />
 
       <Modal

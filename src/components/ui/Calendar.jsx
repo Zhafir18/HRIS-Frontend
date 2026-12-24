@@ -38,7 +38,7 @@ function HolidayNames({ holidays }) {
 }
 
 /** Content of the date popover. start and end are the period to mark; one of them is the value. */
-export default function Calendar({ ref, value, min, max, start, end, canClear, onChoose }) {
+export default function Calendar({ ref, value, min, max, start, end, canClear, hasToday = true, onChoose }) {
   const clamp = (date) => (date < min ? min : date > max ? max : date);
   const today = wibDate();
   const [cursor, setCursor] = useState(() => clamp(value || start || end || today)); // the day for the keyboard
@@ -138,7 +138,7 @@ export default function Calendar({ ref, value, min, max, start, end, canClear, o
       </div>
 
       <div className="mt-2 flex items-center justify-between border-t border-ink-100 pt-2 empty:hidden">
-        {clamp(today) === today && (
+        {hasToday && clamp(today) === today && (
           <button
             type="button"
             onClick={() => onChoose(today)}

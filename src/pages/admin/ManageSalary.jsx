@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import usePagedList from "../../api/usePagedList";
+import FilterBar from "../../components/filters/FilterBar";
+import FilterSelect from "../../components/filters/FilterSelect";
+import NoResults from "../../components/filters/NoResults";
+import { ID, TEXT, choice } from "../../components/filters/filterFields";
+import useDepartmentOptions from "../../components/filters/useDepartmentOptions";
+import useFilters from "../../components/filters/useFilters";
+import { recentMonths } from "../../components/attendance/workHours";
 import useSalaryStore from "../../store/SalaryStore";
 import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
@@ -7,7 +14,7 @@ import Wrapper from "../../components/layouts/Wrapper";
 import { formatCurrency } from "../../components/salary/money";
 import BulkPayslipForm from "../../components/salary/BulkPayslipForm";
 import PayrollSettings from "../../components/salary/PayrollSettings";
-import { periodLabel } from "../../components/salary/payslip";
+import { monthLabel, periodLabel, splitMonth } from "../../components/salary/payslip";
 import PayslipForm from "../../components/salary/PayslipForm";
 import PayslipPanel from "../../components/salary/PayslipPanel";
 import Button from "../../components/ui/Button";
@@ -20,13 +27,25 @@ import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
 
 const PAGE_SIZE = 8;
+const MONTHS_BACK = 24;
+
+const STATUSES = [
+  { value: "PENDING", label: "Pending" },
+  { value: "PAID", label: "Paid" },
+];
 
 const nameOf = ({ user, year, month }) => `payslip of ${user?.username}, ${periodLabel(year, month)}`;
 
 export default function ManageSalary() {
   const { updateSalaryStatus, deleteSalary } = useSalaryStore();
   const { userOptions, userOptionsError, fetchUserOptions } = useAdminStore();
-  const list = usePagedList("/salary", PAGE_SIZE);
+  // Slips can be made one month ahead.
+  const [months] = useState(() => recentMonths(MONTHS_BACK, 1).map((value) => ({ value, label: monthLabel(value) })));
+  const filters = useFilters({ search: TEXT, month: choice(months), department_id: ID, status: choice(STATUSES) });
+  const { values, set } = filters;
+  const params = { ...filters.params, ...(values.month && splitMonth(values.month)) };
+  const list = usePagedList("/salary", PAGE_SIZE, params, filters.paging);
+  const departments = useDepartmentOptions();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [selected, setSelected] = useState(null);
@@ -87,6 +106,30 @@ export default function ManageSalary() {
         </PageHeader>
 
         <PayrollSettings />
+
+        <FilterBar filters={filters} list={list} unit={["payslip", "payslips"]} searchLabel="Search name or email">
+          <FilterSelect
+            label="Month"
+            allLabel="All months"
+            options={months}
+            value={values.month}
+            onChange={(month) => set({ month })}
+          />
+          <FilterSelect
+            label="Department"
+            allLabel="All departments"
+            options={departments}
+            value={values.department_id}
+            onChange={(department_id) => set({ department_id })}
+          />
+          <FilterSelect
+            label="Status"
+            allLabel="Paid and pending"
+            options={STATUSES}
+            value={values.status}
+            onChange={(status) => set({ status })}
+          />
+        </FilterBar>
 
         <TableWrapper>
           <THead>
@@ -154,7 +197,7 @@ export default function ManageSalary() {
                     Could not load the payslips: {list.error} <RetryButton onClick={list.reload} />
                   </>
                 ) : (
-                  "No salary records yet."
+                  <NoResults filters={filters}>No salary records yet.</NoResults>
                 )}
               </EmptyRow>
             )}

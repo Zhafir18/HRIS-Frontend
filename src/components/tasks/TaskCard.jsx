@@ -1,12 +1,11 @@
 import { useDraggable } from "@dnd-kit/core";
 import Badge from "../ui/Badge";
-import { formatDate } from "../../store/TaskStore";
+import { formatDate, isOverdue } from "../../store/TaskStore";
 
 const PRIORITY_TONES = { low: "neutral", medium: "warning", high: "danger" };
 
 export function TaskCardBody({ task }) {
-  const overdue =
-    task.due_date && task.status !== "done" && task.due_date < new Date().toLocaleDateString("en-CA");
+  const overdue = isOverdue(task);
 
   return (
     <div className={`rounded-lg border bg-surface p-3 text-left shadow-card transition-colors ${overdue ? "border-rose-300 hover:border-rose-400" : "border-ink-200 hover:border-ink-300"}`}>

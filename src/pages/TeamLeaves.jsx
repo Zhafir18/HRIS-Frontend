@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import Swal from "sweetalert2";
 import Wrapper from "../components/layouts/Wrapper";
+import useTab from "../components/filters/useTab";
 import BalanceTable from "../components/leaves/BalanceTable";
 import LeaveCalendar from "../components/leaves/LeaveCalendar";
 import LeaveReview from "../components/leaves/LeaveReview";
@@ -43,7 +44,7 @@ function TeamBalances() {
 
 export default function TeamLeaves() {
   const user = useUserStore((state) => state.user);
-  const [tab, setTab] = useState("requests");
+  const [tab, setTab] = useTab(TABS);
 
   if (user && !user.is_head) {
     return (

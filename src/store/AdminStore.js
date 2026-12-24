@@ -2,45 +2,13 @@ import { create } from "zustand";
 import api from "../api/axios";
 import { errorMessage } from "./TaskStore";
 
-// Only the newest request may fill the attendance log; a slow older one is dropped.
-let latestAttendance = 0;
-
 const useAdminStore = create((set) => ({
-  users: {
-    items: [],
-    total: 0,
-    totalPages: 1,
-  },
   userOptions: [], // every active user, for pickers
   userOptionsError: "",
   roles: [],
-  allAttendance: {
-    items: [],
-    total: 0,
-    totalPages: 1,
-  },
-  attendanceError: "",
   departments: [],
   offices: [],
   loading: false,
-
-  fetchUsers: async (params = {}) => {
-    set({ loading: true });
-    try {
-      const res = await api.get("/users", { params });
-      // The backend's ResponseInterceptor returns the rows in `data` and
-      // total/page/limit/totalPages in `meta`.
-      set({
-        users: {
-          items: res.data.data || [],
-          total: res.data.meta?.total || 0,
-          totalPages: Math.max(res.data.meta?.totalPages || 0, 1),
-        },
-      });
-    } finally {
-      set({ loading: false });
-    }
-  },
 
   fetchUserOptions: async () => {
     set({ userOptionsError: "" });
@@ -71,7 +39,7 @@ const useAdminStore = create((set) => ({
   fetchRoles: async () => {
     set({ loading: true });
     try {
-      const res = await api.get("/roles");
+      const res = await api.get("/roles", { params: { limit: 100 } }); // all of them, for pickers
       set({ roles: res.data.data || res.data });
     } finally {
       set({ loading: false });
@@ -140,30 +108,6 @@ const useAdminStore = create((set) => ({
 
   deleteOffice: async (id) => {
     await api.delete(`/offices/${id}`);
-  },
-
-  fetchAllAttendance: async (params = {}) => {
-    const request = ++latestAttendance;
-    set({ loading: true, attendanceError: "" });
-    try {
-      const res = await api.get("/attendance/all", { params });
-      if (request !== latestAttendance) return;
-      set({
-        allAttendance: {
-          items: res.data.data || [],
-          total: res.data.meta?.total || 0,
-          totalPages: Math.max(res.data.meta?.totalPages || 0, 1),
-        },
-      });
-    } catch (err) {
-      if (request !== latestAttendance) return;
-      set({
-        allAttendance: { items: [], total: 0, totalPages: 1 },
-        attendanceError: errorMessage(err),
-      });
-    } finally {
-      if (request === latestAttendance) set({ loading: false });
-    }
   },
 }));
 

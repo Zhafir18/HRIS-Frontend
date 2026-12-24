@@ -1,31 +1,19 @@
+import NoResults from "../filters/NoResults";
 import { StatusBadge } from "../ui/Badge";
 import Pagination from "../ui/Pagination";
 import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
 
-const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
-
 /**
- * Table of correction or overtime requests with a status filter and pages.
- * list comes from useRequestList, renderActions(row) fills the last column.
+ * Table of correction or overtime requests with pages.
+ * list and filters come from useRequestList, filterBar shows the filters, renderActions(row) fills the last column.
  */
-export default function RequestList({ kind, list, showEmployee = false, renderActions }) {
-  const { items, total, error, isLoading, page, setPage, limit, status, setStatus, reload } = list;
+export default function RequestList({ kind, list, filters, filterBar, showEmployee = false, renderActions }) {
+  const { items, total, error, isLoading, page, setPage, limit, reload } = list;
 
   return (
     <div className="space-y-4">
-      <select
-        className={selectClass}
-        value={status}
-        onChange={(e) => setStatus(e.target.value)}
-        aria-label="Filter by status"
-      >
-        <option value="">All statuses</option>
-        <option value="PENDING">Pending</option>
-        <option value="APPROVED">Approved</option>
-        <option value="REJECTED">Rejected</option>
-      </select>
+      {filterBar}
 
       <TableWrapper className="compact">
         <THead>
@@ -78,10 +66,10 @@ export default function RequestList({ kind, list, showEmployee = false, renderAc
                 <>
                   Could not load the requests: {error} <RetryButton onClick={reload} />
                 </>
-              ) : status ? (
-                "No requests match this filter."
               ) : (
-                kind.emptyText
+                <NoResults filters={filters} initial={`No ${kind.name} requests are waiting for a decision.`}>
+                  {kind.emptyText}
+                </NoResults>
               )}
             </EmptyRow>
           )}

@@ -3,6 +3,8 @@ import Swal from "sweetalert2";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import useUserStore from "../../store/UserStore";
+import ReviewFilters from "../filters/ReviewFilters";
+import useTab from "../filters/useTab";
 import Button from "../ui/Button";
 import { TextareaField } from "../ui/Field";
 import Modal from "../ui/Modal";
@@ -33,7 +35,7 @@ const actionsFor = (row, kind, scope) => {
 };
 
 function ReviewList({ kind, scope }) {
-  const list = useRequestList(kind.path, scope);
+  const { list, filters } = useRequestList(kind.path, scope);
   const userId = useUserStore((state) => state.user?.id);
   const [target, setTarget] = useState(null); // { row, action }
   const [note, setNote] = useState("");
@@ -95,7 +97,14 @@ function ReviewList({ kind, scope }) {
 
   return (
     <>
-      <RequestList kind={kind} list={list} showEmployee renderActions={renderActions} />
+      <RequestList
+        kind={kind}
+        list={list}
+        filters={filters}
+        filterBar={<ReviewFilters filters={filters} list={list} />}
+        showEmployee
+        renderActions={renderActions}
+      />
 
       <Modal
         isOpen={Boolean(target)}
@@ -157,7 +166,7 @@ function ReviewList({ kind, scope }) {
  * scope "admin" lists everyone, "team" the department of the signed-in head.
  */
 export default function RequestReview({ scope }) {
-  const [tab, setTab] = useState("corrections");
+  const [tab, setTab] = useTab(REQUEST_TABS);
 
   return (
     <>
