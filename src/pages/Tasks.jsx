@@ -9,12 +9,23 @@ import BoardSkeleton from "../components/tasks/BoardSkeleton";
 import { TaskCardBody } from "../components/tasks/TaskCard";
 import TaskFormModal from "../components/tasks/TaskFormModal";
 import TaskDetailPanel from "../components/tasks/TaskDetailPanel";
-import useTaskStore, { STATUSES, errorMessage } from "../store/TaskStore";
+import FilterBar from "../components/filters/FilterBar";
+import FilterSelect from "../components/filters/FilterSelect";
+import FilterToggle from "../components/filters/FilterToggle";
+import NoResults from "../components/filters/NoResults";
+import { ID, TEXT, TOGGLE, choice } from "../components/filters/filterFields";
+import useFilters from "../components/filters/useFilters";
+import useTaskStore, { STATUSES, errorMessage, isOverdue } from "../store/TaskStore";
 import useUserStore from "../store/UserStore";
 import api from "../api/axios";
 
-const selectClass =
-  "h-9 max-w-full rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
+const PRIORITIES = [
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+];
+const FILTERS = { search: TEXT, assigneeId: ID, priority: choice(PRIORITIES), overdue: TOGGLE };
+const ADMIN_FILTERS = { ...FILTERS, departmentId: ID };
 
 export default function Tasks() {
   const user = useUserStore((s) => s.user);
@@ -22,8 +33,9 @@ export default function Tasks() {
   const isAdmin = user?.role?.name === "Admin";
 
   const [departments, setDepartments] = useState([]);
-  const [departmentId, setDepartmentId] = useState("");
-  const [assigneeId, setAssigneeId] = useState("");
+  const filters = useFilters(isAdmin ? ADMIN_FILTERS : FILTERS);
+  const { values, set } = filters;
+  const { departmentId, assigneeId } = values;
   const [openId, setOpenId] = useState(null);
   const [form, setForm] = useState(null); // null = tertutup, { task } = terbuka
   const [dragging, setDragging] = useState(null);
@@ -78,6 +90,14 @@ export default function Tasks() {
     }
   };
 
+  const wanted = values.search.toLowerCase();
+  const tasks = board.tasks.filter(
+    (task) =>
+      task.title.toLowerCase().includes(wanted) &&
+      (!values.priority || task.priority === values.priority) &&
+      (!values.overdue || isOverdue(task)),
+  );
+
   return (
     <Wrapper>
       <div className="space-y-6">
@@ -85,34 +105,48 @@ export default function Tasks() {
           title="Tasks"
           description={board.department ? `${board.department.name} department board.` : "Track your department's work."}
         >
+          {board.isHead && <Button onClick={() => setForm({ task: null })}>New task</Button>}
+        </PageHeader>
+
+        <FilterBar
+          filters={filters}
+          list={{ isLoading: loading || !board.department, total: tasks.length }}
+          unit={["task", "tasks"]}
+          searchLabel="Search title"
+        >
           {isAdmin && (
-            <select
-              className={selectClass}
-              aria-label="Department"
+            <FilterSelect
+              label="Department"
+              allLabel="My department"
+              options={departments.map(({ id, name }) => ({ value: id, label: name }))}
               value={departmentId}
-              onChange={(e) => {
-                setDepartmentId(e.target.value);
-                setAssigneeId("");
+              onChange={(id) => {
+                set({ departmentId: id, assigneeId: "" });
                 setOpenId(null);
                 setForm(null);
               }}
-            >
-              <option value="">My department</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
+            />
           )}
           {board.department && (
-            <select className={selectClass} aria-label="Member" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-              <option value="">All members</option>
-              {board.members.map((m) => (
-                <option key={m.id} value={m.id}>{m.username}</option>
-              ))}
-            </select>
+            <FilterSelect
+              label="Member"
+              allLabel="All members"
+              options={board.members.map(({ id, username }) => ({ value: id, label: username }))}
+              value={assigneeId}
+              onChange={(id) => set({ assigneeId: id })}
+            />
           )}
-          {board.isHead && <Button onClick={() => setForm({ task: null })}>New task</Button>}
-        </PageHeader>
+          <FilterSelect
+            label="Priority"
+            allLabel="All priorities"
+            options={PRIORITIES}
+            value={values.priority}
+            onChange={(priority) => set({ priority })}
+          />
+          <FilterToggle value={values.overdue} onChange={(overdue) => set({ overdue })}>
+            Overdue
+          </FilterToggle>
+        </FilterBar>
 
         {error ? (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -134,6 +168,11 @@ export default function Tasks() {
                 This department has no head, so new tasks cannot be created.
               </p>
             )}
+            {filters.isChanged && !loading && tasks.length === 0 && (
+              <p className="text-sm text-ink-500">
+                <NoResults filters={filters} />
+              </p>
+            )}
             {/* Pembungkus agar DragOverlay (position: fixed) tidak terkena margin space-y. */}
             <div>
               <DndContext
@@ -148,7 +187,7 @@ export default function Tasks() {
                       key={s.value}
                       status={s.value}
                       title={s.label}
-                      tasks={board.tasks.filter((t) => t.status === s.value)}
+                      tasks={tasks.filter((t) => t.status === s.value)}
                       canDrag={canDrag}
                       onOpen={(task) => !form && setOpenId(task.id)}
                     />

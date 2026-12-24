@@ -1,19 +1,33 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import usePagedList from "../../api/usePagedList";
 import useLeaveStore from "../../store/LeaveStore";
 import { errorMessage } from "../../store/TaskStore";
+import ReviewFilters from "../filters/ReviewFilters";
+import NoResults from "../filters/NoResults";
+import { DATE, ID, REQUEST_STATUSES, TEXT, choice } from "../filters/filterFields";
+import useFilters from "../filters/useFilters";
+import FilterSelect from "../filters/FilterSelect";
 import Badge, { StatusBadge } from "../ui/Badge";
 import Button from "../ui/Button";
 import { TextareaField } from "../ui/Field";
 import Modal from "../ui/Modal";
 import Pagination from "../ui/Pagination";
+import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
 import { LEAVE_TYPES, formatDate, formatDays } from "./leaveFormat";
 
 const PAGE_SIZE = 8;
 
-const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
+const TYPES = Object.entries(LEAVE_TYPES).map(([value, label]) => ({ value, label }));
+const TEAM_FILTERS = {
+  search: TEXT,
+  status: choice(REQUEST_STATUSES, "PENDING"),
+  type: choice(TYPES),
+  from: DATE,
+  to: DATE,
+};
+const ADMIN_FILTERS = { ...TEAM_FILTERS, department_id: ID };
 
 const ACTIONS = {
   APPROVED: { label: "Approve", className: "text-emerald-700 hover:bg-emerald-50" },
@@ -39,27 +53,12 @@ const actionsFor = (status, canRevise) => {
  * department of the signed-in head.
  */
 export default function LeaveReview({ scope }) {
-  const { reviewLeaves, fetchReviewLeaves, clearReviewLeaves, updateLeaveStatus, loading } = useLeaveStore();
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("");
+  const updateLeaveStatus = useLeaveStore((state) => state.updateLeaveStatus);
+  const filters = useFilters(scope === "admin" ? ADMIN_FILTERS : TEAM_FILTERS);
+  const list = usePagedList(`/leave-requests/${scope}`, PAGE_SIZE, filters.params, filters.paging);
   const [target, setTarget] = useState(null); // { leave, action }
   const [note, setNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-
-  const load = useCallback(
-    () =>
-      fetchReviewLeaves(scope, page, PAGE_SIZE, status || null).catch((err) =>
-        Swal.fire({ icon: "error", title: "Could not load requests", text: errorMessage(err) }),
-      ),
-    [fetchReviewLeaves, scope, page, status],
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // The admin and team pages share this list, so do not leave it for the other one.
-  useEffect(() => clearReviewLeaves, [clearReviewLeaves]);
 
   const closeModal = useCallback(() => setTarget(null), []);
 
@@ -73,7 +72,7 @@ export default function LeaveReview({ scope }) {
     try {
       await updateLeaveStatus(target.leave.id, target.action, note);
       setTarget(null);
-      load();
+      list.reload();
       Swal.fire({
         icon: "success",
         title: `Request ${target.action.toLowerCase()}`,
@@ -91,20 +90,15 @@ export default function LeaveReview({ scope }) {
 
   return (
     <div className="space-y-4">
-      <select
-        className={selectClass}
-        value={status}
-        onChange={(e) => {
-          setStatus(e.target.value);
-          setPage(1);
-        }}
-        aria-label="Filter by status"
-      >
-        <option value="">All statuses</option>
-        <option value="PENDING">Pending</option>
-        <option value="APPROVED">Approved</option>
-        <option value="REJECTED">Rejected</option>
-      </select>
+      <ReviewFilters filters={filters} list={list}>
+        <FilterSelect
+          label="Leave type"
+          allLabel="All leave types"
+          options={TYPES}
+          value={filters.values.type}
+          onChange={(type) => filters.set({ type })}
+        />
+      </ReviewFilters>
 
       <TableWrapper className="compact">
         <THead>
@@ -117,8 +111,8 @@ export default function LeaveReview({ scope }) {
           <TH className="text-right">Actions</TH>
         </THead>
         <TBody>
-          {reviewLeaves.items.length > 0 ? (
-            reviewLeaves.items.map((leave) => (
+          {list.items.length > 0 ? (
+            list.items.map((leave) => (
               <TR key={leave.id}>
                 <TD>
                   <div className="max-w-[8rem] break-words font-medium text-ink-900">{leave.user?.username}</div>
@@ -169,18 +163,26 @@ export default function LeaveReview({ scope }) {
               </TR>
             ))
           ) : (
-            <EmptyRow colSpan={7} loading={loading}>
-              {status ? "No leave requests match this filter." : "No leave requests yet."}
+            <EmptyRow colSpan={7} loading={list.isLoading}>
+              {list.error ? (
+                <>
+                  Could not load the requests: {list.error} <RetryButton onClick={list.reload} />
+                </>
+              ) : (
+                <NoResults filters={filters} initial="No leave requests are waiting for a decision.">
+                  No leave requests yet.
+                </NoResults>
+              )}
             </EmptyRow>
           )}
         </TBody>
       </TableWrapper>
 
       <Pagination
-        currentPage={page}
-        totalItems={reviewLeaves.total}
+        currentPage={list.page}
+        totalItems={list.total}
         itemsPerPage={PAGE_SIZE}
-        onPageChange={setPage}
+        onPageChange={list.setPage}
       />
 
       <Modal

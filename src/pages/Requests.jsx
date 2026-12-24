@@ -2,6 +2,9 @@ import { useState } from "react";
 import Swal from "sweetalert2";
 import api from "../api/axios";
 import Wrapper from "../components/layouts/Wrapper";
+import FilterBar from "../components/filters/FilterBar";
+import StatusFilter from "../components/filters/StatusFilter";
+import useTab from "../components/filters/useTab";
 import RequestForm from "../components/requests/RequestForm";
 import RequestList from "../components/requests/RequestList";
 import { REQUEST_KINDS, REQUEST_TABS } from "../components/requests/requestKinds";
@@ -25,7 +28,7 @@ const TEXTS = {
 function MyRequestList({ tab }) {
   const kind = REQUEST_KINDS[tab];
   const { button, description } = TEXTS[tab];
-  const list = useRequestList(kind.path, "my");
+  const { list, filters } = useRequestList(kind.path, "my");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const closeForm = () => setIsFormOpen(false);
 
@@ -63,6 +66,12 @@ function MyRequestList({ tab }) {
       <RequestList
         kind={kind}
         list={list}
+        filters={filters}
+        filterBar={
+          <FilterBar filters={filters} list={list} unit={["request", "requests"]}>
+            <StatusFilter filters={filters} />
+          </FilterBar>
+        }
         renderActions={(row) =>
           row.status === "PENDING" ? (
             <button
@@ -95,7 +104,7 @@ function MyRequestList({ tab }) {
 }
 
 export default function Requests() {
-  const [tab, setTab] = useState("corrections");
+  const [tab, setTab] = useTab(REQUEST_TABS);
 
   return (
     <Wrapper>

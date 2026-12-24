@@ -1,5 +1,5 @@
-import { useState } from "react";
 import Wrapper from "../../components/layouts/Wrapper";
+import useTab from "../../components/filters/useTab";
 import AllowanceManager from "../../components/leaves/AllowanceManager";
 import LeaveCalendar from "../../components/leaves/LeaveCalendar";
 import LeaveReview from "../../components/leaves/LeaveReview";
@@ -13,7 +13,7 @@ const TABS = [
 ];
 
 export default function ManageLeaves() {
-  const [tab, setTab] = useState("requests");
+  const [tab, setTab] = useTab(TABS);
 
   return (
     <Wrapper>

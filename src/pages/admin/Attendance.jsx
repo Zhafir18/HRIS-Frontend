@@ -1,21 +1,24 @@
 import Pagination from "../../components/ui/Pagination";
 import Modal from "../../components/ui/Modal";
-import { useCallback, useEffect, useState } from "react";
-import useAdminStore from "../../store/AdminStore";
+import { useCallback, useState } from "react";
+import usePagedList from "../../api/usePagedList";
+import DateRangeFilter from "../../components/filters/DateRangeFilter";
+import FilterBar from "../../components/filters/FilterBar";
+import FilterSelect from "../../components/filters/FilterSelect";
+import NoResults from "../../components/filters/NoResults";
+import { DATE, ID, TEXT, choice } from "../../components/filters/filterFields";
+import useDepartmentOptions from "../../components/filters/useDepartmentOptions";
+import useFilters from "../../components/filters/useFilters";
+import useTab from "../../components/filters/useTab";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
 import Tabs from "../../components/ui/Tabs";
 import AttendanceRecap from "../../components/attendance/AttendanceRecap";
 import AttendanceDetail from "../../components/attendance/AttendanceDetail";
 import { formatTime, photoSrc } from "../../components/attendance/attendanceFormat";
-import Input from "../../components/ui/Input";
 import RetryButton from "../../components/ui/RetryButton";
-import SearchInput from "../../components/ui/SearchInput";
 import { StatusBadge } from "../../components/ui/Badge";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
-
-const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 const formatDay = (value, options) =>
   new Date(value).toLocaleDateString("id-ID", { ...options, timeZone: "Asia/Jakarta" });
@@ -25,115 +28,60 @@ const TABS = [
   { id: "recap", label: "Monthly recap" },
 ];
 
+const PAGE_SIZE = 10;
+
+const STATUSES = [
+  { value: "Normal", label: "Normal" },
+  { value: "Late", label: "Late" },
+];
+const WORK_MODES = [
+  { value: "WFO", label: "WFO" },
+  { value: "WFH", label: "WFH" },
+];
+const FILTERS = {
+  search: TEXT,
+  department_id: ID,
+  from: DATE,
+  to: DATE,
+  status: choice(STATUSES),
+  work_mode: choice(WORK_MODES),
+};
+
 function AttendanceLogs() {
-  const { allAttendance, attendanceError, fetchAllAttendance, userOptions, userOptionsError, fetchUserOptions, loading } =
-    useAdminStore();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUserId, setSelectedUserId] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const filters = useFilters(FILTERS);
+  const { values, set } = filters;
+  const { from, to, ...params } = filters.params;
+  const list = usePagedList("/attendance/all", PAGE_SIZE, { ...params, startDate: from, endDate: to }, filters.paging);
+  const departments = useDepartmentOptions();
   const [selected, setSelected] = useState(null);
   const closeDetail = useCallback(() => setSelected(null), []);
 
-  useEffect(() => {
-    fetchUserOptions();
-  }, [fetchUserOptions]);
-
-  const load = () =>
-    fetchAllAttendance({
-      page: currentPage,
-      limit: itemsPerPage,
-      user_id: selectedUserId || undefined,
-      date: selectedDate || undefined,
-      status: selectedStatus || undefined,
-      search: searchTerm || undefined,
-    });
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, searchTerm, selectedUserId, selectedDate, selectedStatus]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedUserId, selectedDate, selectedStatus]);
-
-  const [resets, setResets] = useState(0);
-  const handleClearFilters = () => {
-    setSearchTerm("");
-    setSelectedUserId("");
-    setSelectedDate("");
-    setSelectedStatus("");
-    setCurrentPage(1);
-    setResets(resets + 1);
-  };
-
-  const hasFilters =
-    searchTerm || selectedUserId || selectedDate || selectedStatus;
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          onClear={() => setSearchTerm("")}
-          placeholder="Search employee"
-          className="w-full sm:w-56"
+      <FilterBar filters={filters} list={list} unit={["record", "records"]} searchLabel="Search name or email">
+        <FilterSelect
+          label="Department"
+          allLabel="All departments"
+          options={departments}
+          value={values.department_id}
+          onChange={(department_id) => set({ department_id })}
         />
-
-        <select
-          className={selectClass}
-          value={selectedUserId}
-          onChange={(e) => setSelectedUserId(e.target.value)}
-          aria-label="Filter by user"
-        >
-          <option value="">All users</option>
-          {userOptions.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.username}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className={selectClass}
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
-          aria-label="Filter by status"
-        >
-          <option value="">All statuses</option>
-          <option value="Normal">Normal</option>
-          <option value="Late">Late</option>
-        </select>
-
-        <Input
-          key={resets} // a date that does not exist stays in the field otherwise
-          type="date"
-          className="h-9 w-40"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
-          aria-label="Filter by date"
+        <DateRangeFilter from={values.from} to={values.to} onChange={set} />
+        <FilterSelect
+          label="Status"
+          allLabel="All statuses"
+          options={STATUSES}
+          value={values.status}
+          onChange={(status) => set({ status })}
         />
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={handleClearFilters}
-            className="text-sm font-medium text-ink-500 underline-offset-2 transition-colors hover:text-ink-800 hover:underline"
-          >
-            Reset filters
-          </button>
-        )}
-      </div>
-
-      {userOptionsError && (
-        <p role="alert" className="text-sm text-ink-600">
-          Could not load the employees for the filter: {userOptionsError} <RetryButton onClick={fetchUserOptions} />
-        </p>
-      )}
+        <FilterSelect
+          label="Work mode"
+          allLabel="WFO and WFH"
+          options={WORK_MODES}
+          value={values.work_mode}
+          onChange={(work_mode) => set({ work_mode })}
+        />
+      </FilterBar>
 
       <TableWrapper>
         <THead>
@@ -145,8 +93,8 @@ function AttendanceLogs() {
           <TH className="text-right">Details</TH>
         </THead>
         <TBody>
-          {allAttendance.items.length > 0 ? (
-            allAttendance.items.map((att) => (
+          {list.items.length > 0 ? (
+            list.items.map((att) => (
               <TR key={att.id}>
                 <TD>
                   <div className="font-medium text-ink-900">
@@ -190,15 +138,13 @@ function AttendanceLogs() {
               </TR>
             ))
           ) : (
-            <EmptyRow colSpan={6} loading={loading}>
-              {attendanceError ? (
+            <EmptyRow colSpan={6} loading={list.isLoading}>
+              {list.error ? (
                 <>
-                  Could not load the attendance logs: {attendanceError} <RetryButton onClick={load} />
+                  Could not load the attendance logs: {list.error} <RetryButton onClick={list.reload} />
                 </>
-              ) : hasFilters ? (
-                "No attendance records match these filters."
               ) : (
-                "No attendance records yet."
+                <NoResults filters={filters}>No attendance records yet.</NoResults>
               )}
             </EmptyRow>
           )}
@@ -206,10 +152,10 @@ function AttendanceLogs() {
       </TableWrapper>
 
       <Pagination
-        currentPage={currentPage}
-        totalItems={allAttendance.total}
-        itemsPerPage={itemsPerPage}
-        onPageChange={setCurrentPage}
+        currentPage={list.page}
+        totalItems={list.total}
+        itemsPerPage={PAGE_SIZE}
+        onPageChange={list.setPage}
       />
 
       <Modal
@@ -226,7 +172,7 @@ function AttendanceLogs() {
 }
 
 export default function Attendance() {
-  const [tab, setTab] = useState("logs");
+  const [tab, setTab] = useTab(TABS);
 
   return (
     <Wrapper>

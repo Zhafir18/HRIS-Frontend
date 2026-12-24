@@ -1,4 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import usePagedList from "../api/usePagedList";
+import FilterBar from "../components/filters/FilterBar";
+import NoResults from "../components/filters/NoResults";
+import StatusFilter from "../components/filters/StatusFilter";
+import { REQUEST_STATUSES, choice } from "../components/filters/filterFields";
+import useFilters from "../components/filters/useFilters";
+import RetryButton from "../components/ui/RetryButton";
 import useLeaveStore from "../store/LeaveStore";
 import Wrapper from "../components/layouts/Wrapper";
 import Button from "../components/ui/Button";
@@ -14,13 +21,15 @@ import Badge, { StatusBadge } from "../components/ui/Badge";
 import { TextField, SelectField, TextareaField } from "../components/ui/Field";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../components/ui/Table";
 
+const PAGE_SIZE = 8;
+const FILTERS = { status: choice(REQUEST_STATUSES) };
+
 export default function LeaveRequests() {
-  const { myLeaves, balance, fetchBalance, fetchMyLeaves, applyLeave, deleteLeave, loading } =
-    useLeaveStore();
+  const { balance, fetchBalance, applyLeave, deleteLeave } = useLeaveStore();
+  const filters = useFilters(FILTERS);
+  const list = usePagedList("/leave-requests/my", PAGE_SIZE, filters.params, filters.paging);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 8;
 
   const [formData, setFormData] = useState({
     start_date: "",
@@ -29,15 +38,17 @@ export default function LeaveRequests() {
     reason: "",
   });
 
-  const reload = () => {
-    fetchMyLeaves(currentPage, itemsPerPage).catch(() => {});
-    fetchBalance().catch(() => {}); // the card stays hidden without a balance
-  };
+  // The card stays hidden without a balance.
+  const loadBalance = useCallback(() => fetchBalance().catch(() => {}), [fetchBalance]);
 
   useEffect(() => {
-    reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage]);
+    loadBalance();
+  }, [loadBalance]);
+
+  const reload = () => {
+    list.reload();
+    loadBalance();
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -110,6 +121,10 @@ export default function LeaveRequests() {
 
         <LeaveBalanceCard balance={balance} />
 
+        <FilterBar filters={filters} list={list} unit={["request", "requests"]}>
+          <StatusFilter filters={filters} />
+        </FilterBar>
+
         <TableWrapper>
           <THead>
             <TH>Type</TH>
@@ -120,8 +135,8 @@ export default function LeaveRequests() {
             <TH className="text-right">Actions</TH>
           </THead>
           <TBody>
-            {myLeaves.items.length > 0 ? (
-              myLeaves.items.map((leave) => (
+            {list.items.length > 0 ? (
+              list.items.map((leave) => (
                 <TR key={leave.id}>
                   <TD>
                     <Badge tone="neutral">
@@ -156,18 +171,24 @@ export default function LeaveRequests() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={6} loading={loading}>
-                You have no leave requests yet.
+              <EmptyRow colSpan={6} loading={list.isLoading}>
+                {list.error ? (
+                  <>
+                    Could not load your requests: {list.error} <RetryButton onClick={list.reload} />
+                  </>
+                ) : (
+                  <NoResults filters={filters}>You have no leave requests yet.</NoResults>
+                )}
               </EmptyRow>
             )}
           </TBody>
         </TableWrapper>
 
         <Pagination
-          currentPage={currentPage}
-          totalItems={myLeaves.total}
-          itemsPerPage={itemsPerPage}
-          onPageChange={setCurrentPage}
+          currentPage={list.page}
+          totalItems={list.total}
+          itemsPerPage={PAGE_SIZE}
+          onPageChange={list.setPage}
         />
 
         <Modal

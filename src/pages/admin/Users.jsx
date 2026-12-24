@@ -1,16 +1,39 @@
 import Pagination from "../../components/ui/Pagination";
 import EmployeeProfilePanel from "../../components/profile/EmployeeProfilePanel";
 import Modal from "../../components/ui/Modal";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import usePagedList from "../../api/usePagedList";
+import FilterBar from "../../components/filters/FilterBar";
+import FilterSelect from "../../components/filters/FilterSelect";
+import NoResults from "../../components/filters/NoResults";
+import { ID, TEXT, choice } from "../../components/filters/filterFields";
+import useFilters from "../../components/filters/useFilters";
+import { CONTRACT_FILTERS, contractColor, contractTimeLeft } from "../../components/profile/contract";
+import RetryButton from "../../components/ui/RetryButton";
+import { formatDate } from "../../store/TaskStore";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
 import Wrapper from "../../components/layouts/Wrapper";
 import PageHeader from "../../components/ui/PageHeader";
-import SearchInput from "../../components/ui/SearchInput";
 import Badge from "../../components/ui/Badge";
 import { TextField, SelectField, PasswordField } from "../../components/ui/Field";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../components/ui/Table";
+
+const PAGE_SIZE = 10;
+
+const FILTERS = { search: TEXT, department_id: ID, roleId: ID, contract: choice(CONTRACT_FILTERS) };
+
+const toOptions = (rows) => rows.map(({ id, name }) => ({ value: id, label: name }));
+
+function ContractEnd({ date }) {
+  return (
+    <>
+      <span className="whitespace-nowrap">{formatDate(date)}</span>
+      <span className={`block whitespace-nowrap text-xs ${contractColor(date)}`}>{contractTimeLeft(date)}</span>
+    </>
+  );
+}
 
 const CONFIRM_BASE = {
   showCancelButton: true,
@@ -21,15 +44,15 @@ const CONFIRM_BASE = {
 };
 
 export default function Users() {
-  const { users, roles, departments, fetchUsers, fetchRoles, fetchDepartments, createUser, updateUser, deleteUser, loading } = useAdminStore();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const { roles, departments, fetchRoles, fetchDepartments, createUser, updateUser, deleteUser } = useAdminStore();
+  const filters = useFilters(FILTERS);
+  const { values, set } = filters;
+  const list = usePagedList("/users", PAGE_SIZE, filters.params, filters.paging);
+  const { reload } = list;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [detailsOf, setDetailsOf] = useState(null);
-  const closeDetails = useCallback(() => setDetailsOf(null), []);
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -44,22 +67,9 @@ export default function Users() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    fetchUsers({
-      page: currentPage,
-      limit: itemsPerPage,
-      search: searchTerm || undefined,
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, searchTerm]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
-
-  const handleClearSearch = () => {
-    setSearchTerm("");
-    setCurrentPage(1);
+  const closeDetails = () => {
+    setDetailsOf(null);
+    reload(); // the contract may have changed
   };
 
   const openModal = (user = null) => {
@@ -96,14 +106,8 @@ export default function Users() {
       } else {
         await createUser(payload);
       }
-      // A new user belongs on the first page; an edit keeps the current one.
-      const nextPage = isEdit ? currentPage : 1;
-      await fetchUsers({
-        page: nextPage,
-        limit: itemsPerPage,
-        search: searchTerm || undefined,
-      });
-      if (nextPage !== currentPage) setCurrentPage(nextPage);
+      if (!isEdit) list.setPage(1); // a new user belongs on the first page
+      reload();
       setIsModalOpen(false);
       Swal.fire({
         icon: "success",
@@ -135,18 +139,7 @@ export default function Users() {
 
     try {
       await deleteUser(id);
-      const params = {
-        limit: itemsPerPage,
-        search: searchTerm || undefined,
-      };
-      await fetchUsers({ ...params, page: currentPage });
-      // If the last row of the final page was removed, step back a page.
-      const remaining = useAdminStore.getState().users.total;
-      const lastPage = Math.max(1, Math.ceil(remaining / itemsPerPage));
-      if (currentPage > lastPage) {
-        setCurrentPage(lastPage);
-        await fetchUsers({ ...params, page: lastPage });
-      }
+      reload();
       Swal.fire({
         icon: "success",
         title: "User deleted",
@@ -169,31 +162,59 @@ export default function Users() {
           title="Employees"
           description="Manage accounts, roles, and access."
         >
-          <SearchInput
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onClear={handleClearSearch}
-            placeholder="Search by username"
-            className="w-full sm:w-64"
-          />
           <Button onClick={() => openModal()}>Add user</Button>
         </PageHeader>
+
+        <FilterBar filters={filters} list={list} unit={["employee", "employees"]} searchLabel="Search name or email">
+          <FilterSelect
+            label="Department"
+            allLabel="All departments"
+            options={toOptions(departments)}
+            value={values.department_id}
+            onChange={(department_id) => set({ department_id })}
+          />
+          <FilterSelect
+            label="Role"
+            allLabel="All roles"
+            options={toOptions(roles)}
+            value={values.roleId}
+            onChange={(roleId) => set({ roleId })}
+          />
+          <FilterSelect
+            label="Contract"
+            allLabel="All contracts"
+            options={CONTRACT_FILTERS}
+            value={values.contract}
+            onChange={(contract) => set({ contract })}
+          />
+        </FilterBar>
 
         <TableWrapper>
           <THead>
             <TH>Username</TH>
             <TH>Email</TH>
             <TH>Role</TH>
+            <TH className="hidden lg:table-cell">Contract</TH>
             <TH className="text-right">Actions</TH>
           </THead>
           <TBody>
-            {users.items.length > 0 ? (
-              users.items.map((user) => (
+            {list.items.length > 0 ? (
+              list.items.map((user) => (
                 <TR key={user.id}>
-                  <TD className="font-medium text-ink-900">{user.username}</TD>
+                  <TD>
+                    <div className="font-medium text-ink-900">{user.username}</div>
+                    {user.contract_end && (
+                      <div className="mt-1 text-xs text-ink-600 lg:hidden">
+                        Contract: <ContractEnd date={user.contract_end} />
+                      </div>
+                    )}
+                  </TD>
                   <TD>{user.email}</TD>
                   <TD>
                     <Badge tone="brand">{user.role?.name || "No role"}</Badge>
+                  </TD>
+                  <TD className="hidden lg:table-cell">
+                    {user.contract_end ? <ContractEnd date={user.contract_end} /> : "—"}
                   </TD>
                   <TD>
                     <div className="flex justify-end gap-1">
@@ -226,18 +247,24 @@ export default function Users() {
                 </TR>
               ))
             ) : (
-              <EmptyRow colSpan={4} loading={loading}>
-                No users match your search.
+              <EmptyRow colSpan={5} loading={list.isLoading}>
+                {list.error ? (
+                  <>
+                    Could not load the employees: {list.error} <RetryButton onClick={reload} />
+                  </>
+                ) : (
+                  <NoResults filters={filters}>No employees yet.</NoResults>
+                )}
               </EmptyRow>
             )}
           </TBody>
         </TableWrapper>
 
         <Pagination
-          currentPage={currentPage}
-          totalItems={users.total}
-          itemsPerPage={itemsPerPage}
-          onPageChange={setCurrentPage}
+          currentPage={list.page}
+          totalItems={list.total}
+          itemsPerPage={PAGE_SIZE}
+          onPageChange={list.setPage}
         />
 
         {detailsOf && <EmployeeProfilePanel user={detailsOf} onClose={closeDetails} />}

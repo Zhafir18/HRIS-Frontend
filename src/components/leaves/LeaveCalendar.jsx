@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "../../api/axios";
-import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import { wibDate } from "../attendance/workHours";
+import FilterBar from "../filters/FilterBar";
+import FilterSelect from "../filters/FilterSelect";
+import NoResults from "../filters/NoResults";
+import { ID, TEXT, requiredChoice } from "../filters/filterFields";
+import useDepartmentOptions from "../filters/useDepartmentOptions";
+import useFilters from "../filters/useFilters";
 import Badge from "../ui/Badge";
 import Modal from "../ui/Modal";
 import RetryButton from "../ui/RetryButton";
@@ -13,9 +18,6 @@ import { LEAVE_TYPES } from "./leaveFormat";
 const MONTHS_AROUND = 12;
 const MAX_PER_DAY = 3;
 const NOT_LOADED = { key: "", data: null, error: "" };
-
-const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
 
 const dayLabel = (date) => formatCalendar(date, { weekday: "long", day: "numeric", month: "long" });
 
@@ -110,12 +112,12 @@ function MonthGrid({ days, today, onOpen }) {
   );
 }
 
-function DayList({ days, today }) {
+function DayList({ days, today, nobody }) {
   const busy = days.filter(({ holiday, leaves }) => holiday || leaves.length > 0);
   return (
     <div className="surface divide-y divide-ink-100 md:hidden">
       {busy.length === 0 && (
-        <p className="px-5 py-10 text-center text-sm text-ink-500">Nobody is on leave in this month.</p>
+        <p className="px-5 py-10 text-center text-sm text-ink-500">{nobody}</p>
       )}
       {busy.map(({ date, holiday, leaves }) => (
         <section key={date} className="space-y-2 px-4 py-3">
@@ -140,23 +142,25 @@ function DayList({ days, today }) {
 /** Who is on leave in a month: a grid, or a list of days on a phone. */
 export default function LeaveCalendar({ scope }) {
   const isTeam = scope === "team";
-  const { departments, fetchDepartments } = useAdminStore();
+  const departments = useDepartmentOptions(!isTeam);
   const today = wibDate();
-  const [month, setMonth] = useState(today.slice(0, 7));
-  const [departmentId, setDepartmentId] = useState("");
+  const months = Array.from({ length: MONTHS_AROUND * 2 + 1 }, (_, i) => {
+    const value = shiftMonth(today.slice(0, 7), i - MONTHS_AROUND);
+    return { value, label: monthLabel(value) };
+  });
+  const filters = useFilters({
+    month: requiredChoice(months, today.slice(0, 7)),
+    search: TEXT,
+    ...(!isTeam && { department_id: ID }),
+  });
+  const { values, set } = filters;
+  const { month, department_id } = values;
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState(NOT_LOADED);
   const [openDate, setOpenDate] = useState(null);
   const closeDay = useCallback(() => setOpenDate(null), []);
 
-  const months = Array.from({ length: MONTHS_AROUND * 2 + 1 }, (_, i) =>
-    shiftMonth(today.slice(0, 7), i - MONTHS_AROUND),
-  );
-  const key = JSON.stringify(isTeam ? { month, scope } : { month, department_id: departmentId || undefined });
-
-  useEffect(() => {
-    if (!isTeam) fetchDepartments().catch(() => {}); // everyone can still be shown
-  }, [isTeam, fetchDepartments]);
+  const key = JSON.stringify(isTeam ? { month, scope } : { month, department_id: department_id || undefined });
 
   useEffect(() => {
     let isCurrent = true;
@@ -175,18 +179,21 @@ export default function LeaveCalendar({ scope }) {
   };
 
   const { data, error } = result.key === key ? result : { data: null, error: "" };
+  const wanted = values.search.toLowerCase();
+  const leaves = data?.leaves.filter(({ user }) => user.username.toLowerCase().includes(wanted)) ?? [];
+  const nobody = <NoResults filters={filters}>Nobody is on leave in this month.</NoResults>;
   const days = daysOf(month).map((date) => ({
     date,
     holiday: data?.holidays.find((holiday) => holiday.date === date)?.name,
-    leaves: data?.leaves.filter(({ start_date, end_date }) => start_date <= date && date <= end_date) ?? [],
+    leaves: leaves.filter(({ start_date, end_date }) => start_date <= date && date <= end_date),
   }));
-  const position = months.indexOf(month);
+  const position = months.findIndex(({ value }) => value === month);
   const openDay = days.find(({ date }) => date === openDate);
 
   const arrow = (by, label, path) => (
     <button
       type="button"
-      onClick={() => setMonth(months[position + by])}
+      onClick={() => set({ month: months[position + by].value })}
       disabled={!months[position + by]}
       aria-label={label}
       className="grid h-9 w-9 place-items-center rounded-lg border border-ink-200 bg-surface text-ink-600 transition-colors hover:bg-ink-50 disabled:opacity-40"
@@ -199,32 +206,29 @@ export default function LeaveCalendar({ scope }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {arrow(-1, "Previous month", "M15 19l-7-7 7-7")}
-        <select className={selectClass} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
-          {months.map((value) => (
-            <option key={value} value={value}>
-              {monthLabel(value)}
-            </option>
-          ))}
-        </select>
-        {arrow(1, "Next month", "M9 5l7 7-7 7")}
+      <FilterBar
+        filters={filters}
+        list={{ isLoading: !data, total: leaves.length }}
+        unit={["leave request", "leave requests"]}
+        searchLabel="Search name"
+        leading={
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            {arrow(-1, "Previous month", "M15 19l-7-7 7-7")}
+            <FilterSelect label="Month" options={months} value={month} onChange={(value) => set({ month: value })} />
+            {arrow(1, "Next month", "M9 5l7 7-7 7")}
+          </div>
+        }
+      >
         {!isTeam && (
-          <select
-            className={`${selectClass} max-w-full`}
-            value={departmentId}
-            onChange={(e) => setDepartmentId(e.target.value)}
-            aria-label="Department"
-          >
-            <option value="">All departments</option>
-            {departments.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <FilterSelect
+            label="Department"
+            allLabel="All departments"
+            options={departments}
+            value={values.department_id}
+            onChange={(department_id) => set({ department_id })}
+          />
         )}
-      </div>
+      </FilterBar>
 
       {error && (
         <p role="alert" className="surface px-5 py-10 text-center text-sm text-ink-500">
@@ -240,9 +244,9 @@ export default function LeaveCalendar({ scope }) {
       {data && (
         <>
           <MonthGrid days={days} today={today} onOpen={setOpenDate} />
-          <DayList days={days} today={today} />
+          <DayList days={days} today={today} nobody={nobody} />
           <p className="text-xs text-ink-500">
-            {data.leaves.length === 0 && <span className="hidden md:inline">Nobody is on leave in this month. </span>}
+            {leaves.length === 0 && <span className="hidden md:inline">{nobody} </span>}
             Requests that still need a decision are marked Pending.
           </p>
         </>

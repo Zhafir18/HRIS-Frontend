@@ -2,9 +2,16 @@ import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
 import downloadFile from "../../api/download";
-import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
 import useWorkScheduleStore from "../../store/WorkScheduleStore";
+import FilterBar from "../filters/FilterBar";
+import FilterSelect from "../filters/FilterSelect";
+import FilterToggle from "../filters/FilterToggle";
+import NoResults from "../filters/NoResults";
+import { ID, TEXT, TOGGLE, requiredChoice } from "../filters/filterFields";
+import useDepartmentOptions from "../filters/useDepartmentOptions";
+import useFilters from "../filters/useFilters";
+import { monthLabel } from "../ui/calendarDates";
 import Button from "../ui/Button";
 import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
@@ -13,32 +20,28 @@ import { lateFrom, recentMonths, roundHours } from "./workHours";
 const MONTHS_BACK = 24;
 const NOT_LOADED = { key: "", recap: null, error: "" };
 
-const selectClass =
-  "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
-
-const monthLabel = (month) =>
-  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-
 /**
  * Attendance per employee for one month, with the same figures as the Excel file.
  * An Admin can choose a department; with isTeam it shows the one the user leads.
  */
 export default function AttendanceRecap({ isTeam = false }) {
-  const { departments, fetchDepartments } = useAdminStore();
+  const departments = useDepartmentOptions(!isTeam);
   const { current, fetchSchedule } = useWorkScheduleStore();
-  const [months] = useState(() => recentMonths(MONTHS_BACK));
-  const [month, setMonth] = useState(months[0]);
-  const [chosenId, setChosenId] = useState("");
+  const [months] = useState(() => recentMonths(MONTHS_BACK).map((value) => ({ value, label: monthLabel(value) })));
+  const filters = useFilters({
+    month: requiredChoice(months, months[0].value),
+    search: TEXT,
+    remarks: TOGGLE,
+    ...(!isTeam && { department_id: ID }),
+  });
+  const { values, set } = filters;
+  const { month, department_id } = values;
   const [result, setResult] = useState(NOT_LOADED);
   const [version, setVersion] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const params = isTeam ? { month, scope: "team" } : { month, department_id: chosenId || undefined };
+  const params = isTeam ? { month, scope: "team" } : { month, department_id: department_id || undefined };
   const key = JSON.stringify(params);
-
-  useEffect(() => {
-    if (!isTeam) fetchDepartments().catch(() => {});
-  }, [isTeam, fetchDepartments]);
 
   useEffect(() => {
     fetchSchedule();
@@ -62,7 +65,13 @@ export default function AttendanceRecap({ isTeam = false }) {
 
   const isLoading = result.key !== key;
   const recap = isLoading ? null : result.recap;
-  const rows = recap?.rows ?? [];
+  const allRows = recap?.rows ?? [];
+  const wanted = values.search.toLowerCase();
+  const rows = allRows.filter(
+    ({ user, absent, late }) =>
+      user.username.toLowerCase().includes(wanted) && (!values.remarks || absent > 0 || late > 0),
+  );
+  const isPartial = Boolean(values.search || values.remarks);
 
   const download = async () => {
     setIsDownloading(true);
@@ -77,38 +86,39 @@ export default function AttendanceRecap({ isTeam = false }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          className={selectClass}
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          aria-label="Month"
-        >
-          {months.map((value) => (
-            <option key={value} value={value}>
-              {monthLabel(value)}
-            </option>
-          ))}
-        </select>
+      <FilterBar
+        filters={filters}
+        list={{ isLoading, error: result.error, total: rows.length }}
+        unit={["employee", "employees"]}
+        searchLabel="Search name"
+        leading={
+          <FilterSelect label="Month" options={months} value={month} onChange={(value) => set({ month: value })} />
+        }
+        trailing={
+          <Button onClick={download} loading={isDownloading} disabled={allRows.length === 0}>
+            Download Excel
+          </Button>
+        }
+      >
         {!isTeam && (
-          <select
-            className={selectClass}
-            value={chosenId}
-            onChange={(e) => setChosenId(e.target.value)}
-            aria-label="Department"
-          >
-            <option value="">All departments</option>
-            {departments.map((department) => (
-              <option key={department.id} value={department.id}>
-                {department.name}
-              </option>
-            ))}
-          </select>
+          <FilterSelect
+            label="Department"
+            allLabel="All departments"
+            options={departments}
+            value={values.department_id}
+            onChange={(department_id) => set({ department_id })}
+          />
         )}
-        <Button onClick={download} loading={isDownloading} disabled={rows.length === 0} className="sm:ml-auto">
-          Download Excel
-        </Button>
-      </div>
+        <FilterToggle value={values.remarks} onChange={(remarks) => set({ remarks })}>
+          Only with absences or late
+        </FilterToggle>
+      </FilterBar>
+
+      {isPartial && (
+        <p className="text-xs text-ink-500">
+          The Excel file has everyone{department_id ? " in this department" : ""}, not only the employees shown here.
+        </p>
+      )}
 
       {recap && !recap.has_holidays && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
@@ -158,7 +168,7 @@ export default function AttendanceRecap({ isTeam = false }) {
                   Could not load the recap: {result.error} <RetryButton onClick={retry} />
                 </>
               ) : (
-                "No employees in this month."
+                <NoResults filters={filters}>No employees in this month.</NoResults>
               )}
             </EmptyRow>
           )}

@@ -1,5 +1,9 @@
 // Calendar dates (YYYY-MM-DD) and months (YYYY-MM) have no time zone, so all of this counts in UTC.
 
+/** The dates a calendar offers when a field sets no limits. */
+export const EARLIEST = "1900-01-01";
+export const LATEST = "2100-12-31";
+
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export const shiftMonth = (month, by) => {
