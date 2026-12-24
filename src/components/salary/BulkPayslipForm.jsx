@@ -38,7 +38,8 @@ function Row({ row, reason, isSelected, isDisabled, onToggle }) {
         />
       </TD>
       <TD>
-        <div className="font-medium text-ink-900">{user.username}</div>
+        <div className="font-medium text-ink-900 [overflow-wrap:anywhere]">{user.username}</div>
+        {tax !== null && <div className="text-xs tabular-nums sm:hidden">PPh 21 {formatCurrency(tax)}</div>}
         {reason && <div className="text-xs text-rose-600">Not created: {reason}</div>}
         {problem && !reason && <div className="text-xs text-ink-500">{problem}</div>}
         {notices.map((notice) => (
@@ -47,7 +48,7 @@ function Row({ row, reason, isSelected, isDisabled, onToggle }) {
           </div>
         ))}
       </TD>
-      <TD className="whitespace-nowrap text-right tabular-nums">{tax === null ? "—" : formatCurrency(tax)}</TD>
+      <TD className="hidden whitespace-nowrap text-right tabular-nums sm:table-cell">{tax === null ? "—" : formatCurrency(tax)}</TD>
       <TD className="whitespace-nowrap text-right font-medium tabular-nums text-ink-900">
         {net === null ? "—" : formatCurrency(net)}
       </TD>
@@ -62,18 +63,21 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
   const [selection, setSelection] = useState({ department_id: "", period: months[0] });
   const [version, setVersion] = useState(0);
   const [loaded, setLoaded] = useState(NOT_LOADED);
-  const [selected, setSelected] = useState(new Set());
+  // period and department say which list the ids were picked from.
+  const [picked, setPicked] = useState({ list: "", ids: new Set() });
   const [reasons, setReasons] = useState({}); // why slips were refused, by employee
   const [progress, setProgress] = useState(null);
 
-  const key = JSON.stringify({ ...selection, version });
+  const list = JSON.stringify(selection);
+  const key = JSON.stringify({ list, version });
 
   useEffect(() => {
     fetchDepartments().catch(() => {});
   }, [fetchDepartments]);
 
   useEffect(() => {
-    const { department_id, period } = JSON.parse(key);
+    const { list } = JSON.parse(key);
+    const { department_id, period } = JSON.parse(list);
     let isCurrent = true;
     api
       .get("/salary/bulk-draft", { params: { ...splitMonth(period), department_id: department_id || undefined } })
@@ -82,7 +86,9 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
         const draft = res.data.data;
         draft.rows.sort((a, b) => rank(a) - rank(b));
         setLoaded({ key, draft, error: "" });
-        setSelected(new Set(draft.rows.filter((row) => rank(row) === 0).map(({ user }) => user.id)));
+        const ready = draft.rows.filter((row) => rank(row) === 0).map(({ user }) => user.id);
+        // The same list again, after some were refused: keep what the Admin picked.
+        setPicked((now) => (now.list === list ? now : { list, ids: new Set(ready) }));
       })
       .catch((err) => isCurrent && setLoaded({ key, draft: null, error: errorMessage(err) }));
     return () => {
@@ -94,8 +100,10 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
   const isSaving = progress !== null;
   const rows = draft?.rows ?? [];
   const possible = rows.filter(({ problem }) => !problem);
-  const chosen = possible.filter(({ user }) => selected.has(user.id));
+  const chosen = possible.filter(({ user }) => picked.ids.has(user.id));
   const total = chosen.reduce((sum, { net }) => sum + Math.round(net * 100), 0) / 100;
+
+  const setSelected = (ids) => setPicked({ list, ids: new Set(ids) });
 
   const select = (change) => {
     setReasons({});
@@ -103,13 +111,13 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
   };
 
   const toggle = (id) => {
-    const next = new Set(selected);
+    const next = new Set(picked.ids);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
   };
 
   const toggleAll = () =>
-    setSelected(new Set(chosen.length === possible.length ? [] : possible.map(({ user }) => user.id)));
+    setSelected(chosen.length === possible.length ? [] : possible.map(({ user }) => user.id));
 
   const save = async (e) => {
     e.preventDefault();
@@ -132,21 +140,26 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
     }
     setProgress(null);
 
-    const made = `${countOf(count)} created`;
     if (count === slips.length) {
       onSaved();
       onClose();
-      Swal.fire({ icon: "success", title: made, timer: 1800, showConfirmButton: false });
+      Swal.fire({ icon: "success", title: `${countOf(count)} created`, timer: 1800, showConfirmButton: false });
       return;
     }
     // Load again: it shows which slips exist now, also after a lost connection.
     setReasons(refused);
     setVersion(version + 1);
     onSaved();
+    const refusedCount = Object.keys(refused).length;
     Swal.fire({
       icon: "warning",
-      title: made,
-      text: problem || `${slips.length - count} could not be created. The reasons are in the list.`,
+      title: "Not all payslips were created",
+      text: [
+        problem && `It stopped early: ${problem}. The list shows which payslips exist now.`,
+        refusedCount > 0 && `${refusedCount} could not be created. The reasons are in the list.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
     });
   };
 
@@ -213,7 +226,7 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
               />
             </th>
             <TH>Employee</TH>
-            <TH className="text-right">PPh 21</TH>
+            <TH className="hidden text-right sm:table-cell">PPh 21</TH>
             <TH className="text-right">Net pay</TH>
           </THead>
           <TBody>
@@ -222,7 +235,7 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
                 key={row.user.id}
                 row={row}
                 reason={reasons[row.user.id]}
-                isSelected={!row.problem && selected.has(row.user.id)}
+                isSelected={!row.problem && picked.ids.has(row.user.id)}
                 isDisabled={isSaving}
                 onToggle={() => toggle(row.user.id)}
               />
@@ -245,7 +258,7 @@ export default function BulkPayslipForm({ onClose, onSaved }) {
         <div className="sticky -bottom-5 -mx-5 !-mb-5 space-y-3 border-t border-ink-200 bg-surface px-5 py-4">
           <p role="status" className="flex justify-between gap-4 text-base font-semibold text-ink-900">
             {isSaving ? (
-              `Created ${progress} of ${chosen.length}`
+              `Processed ${progress} of ${chosen.length}`
             ) : (
               <>
                 <span>Total net pay</span>

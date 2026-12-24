@@ -60,12 +60,14 @@ function AttendanceLogs() {
     setCurrentPage(1);
   }, [searchTerm, selectedUserId, selectedDate, selectedStatus]);
 
+  const [resets, setResets] = useState(0);
   const handleClearFilters = () => {
     setSearchTerm("");
     setSelectedUserId("");
     setSelectedDate("");
     setSelectedStatus("");
     setCurrentPage(1);
+    setResets(resets + 1);
   };
 
   const hasFilters =
@@ -108,6 +110,7 @@ function AttendanceLogs() {
         </select>
 
         <Input
+          key={resets} // a date that does not exist stays in the field otherwise
           type="date"
           className="h-9 w-40"
           value={selectedDate}

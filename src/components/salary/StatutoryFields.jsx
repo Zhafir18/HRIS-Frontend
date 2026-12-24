@@ -36,6 +36,10 @@ export default function StatutoryFields({ isOn, onToggle, isLeaving, onLeaving, 
       {isOn && !data && !error && <Skeleton className="h-24 w-full" />}
       {data && (
         <div aria-busy={!isCurrent} className={`space-y-3 transition-opacity ${isCurrent ? "" : "opacity-50"}`}>
+          <p className="text-xs text-ink-500">
+            Of the lines above, only the suggested ones for absence lower the taxed income. Change those instead of
+            adding your own.
+          </p>
           {data.items.length > 0 && (
             <dl className="divide-y divide-ink-100 rounded-lg bg-ink-50 px-3 text-sm">
               {data.items.map(({ type, label, amount }) => (

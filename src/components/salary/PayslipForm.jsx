@@ -20,8 +20,6 @@ import useStatutory from "./useStatutory";
 const MONTHS_BACK = 24;
 const NOT_LOADED = { key: "", draft: null, error: "" };
 
-const isComplete = ({ label, amount }) => label !== "" && amount > 0;
-
 function LineFields({ line, number, onChange, onRemove }) {
   const change = (name) => (e) => onChange({ [name]: e.target.value });
   return (
@@ -96,6 +94,7 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
         setKeptKinds([]);
         setLabels({});
         setIsLeaving(false);
+        setIsAuto(true);
       })
       .catch((err) => isCurrent && setLoaded({ key, draft: null, error: errorMessage(err) }));
     return () => {
@@ -107,8 +106,16 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
   const period = splitMonth(selection.period);
   const slip = { user_id: selection.user_id, ...period, base_salary: Number(base), is_final: isLeaving };
   const statutory = useStatutory(
-    // A line that is still being typed has no amount yet.
-    draft && isAuto ? { ...slip, items: lines.map(toItem).filter(isComplete) } : null,
+    // Lines that are still being typed: without an amount they do not count, without a label they do.
+    draft && isAuto
+      ? {
+          ...slip,
+          items: lines
+            .map(toItem)
+            .filter(({ amount }) => amount > 0)
+            .map((item) => ({ ...item, label: item.label || "Line" })),
+        }
+      : null,
   );
   const net = isAuto ? statutory.data?.net : netPay(base, lines);
   const isReady = draft && (!isAuto || statutory.isCurrent);
@@ -344,7 +351,7 @@ export default function PayslipForm({ employees, employeesError, onRetryEmployee
             <div role="status">
               <p className="flex justify-between gap-4 text-base font-semibold text-ink-900">
                 <span>Net pay</span>
-                <span className="tabular-nums">{isReady ? formatCurrency(net) : "Calculating…"}</span>
+                <span className="tabular-nums">{isReady ? formatCurrency(net) : statutory.error ? "—" : "Calculating…"}</span>
               </p>
               {isNegative && (
                 <p className="mt-1 text-sm text-rose-600">
