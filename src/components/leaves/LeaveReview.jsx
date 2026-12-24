@@ -20,6 +20,13 @@ const ACTIONS = {
   REJECTED: { label: "Reject", className: "text-rose-600 hover:bg-rose-50" },
 };
 
+const MAX_NAMES = 3;
+
+const shortNames = (names) =>
+  names.length > MAX_NAMES
+    ? `${names.slice(0, MAX_NAMES - 1).join(", ")} and ${names.length - MAX_NAMES + 1} more`
+    : names.join(", ");
+
 const actionsFor = (status, canRevise) => {
   if (status === "PENDING") return ["APPROVED", "REJECTED"];
   if (!canRevise) return [];
@@ -99,7 +106,7 @@ export default function LeaveReview({ scope }) {
         <option value="REJECTED">Rejected</option>
       </select>
 
-      <TableWrapper>
+      <TableWrapper className="compact">
         <THead>
           <TH>Employee</TH>
           <TH>Type</TH>
@@ -114,18 +121,30 @@ export default function LeaveReview({ scope }) {
             reviewLeaves.items.map((leave) => (
               <TR key={leave.id}>
                 <TD>
-                  <div className="font-medium text-ink-900">{leave.user?.username}</div>
-                  <div className="text-xs text-ink-500">{leave.user?.email}</div>
+                  <div className="max-w-[8rem] break-words font-medium text-ink-900">{leave.user?.username}</div>
+                  <div className="max-w-[8rem] truncate text-xs text-ink-500" title={leave.user?.email}>
+                    {leave.user?.email}
+                  </div>
                 </TD>
                 <TD>
                   <Badge tone="neutral">{LEAVE_TYPES[leave.type] || leave.type}</Badge>
                 </TD>
                 <TD className="whitespace-nowrap">
                   {formatDate(leave.start_date)} – {formatDate(leave.end_date)}
+                  {leave.also_off?.length > 0 && (
+                    <div
+                      className="max-w-[12rem] whitespace-normal text-xs text-ink-500 [overflow-wrap:anywhere]"
+                      title={leave.also_off.join(", ")}
+                    >
+                      Also off: {shortNames(leave.also_off)}
+                    </div>
+                  )}
                 </TD>
                 <TD className="tabular-nums">{leave.work_days ?? "—"}</TD>
-                <TD className="max-w-[12rem] truncate">
-                  <span title={leave.reason}>{leave.reason}</span>
+                <TD className="min-w-[8.5rem] max-w-[12rem]">
+                  <span className="line-clamp-2 break-words" title={leave.reason}>
+                    {leave.reason}
+                  </span>
                 </TD>
                 <TD>
                   <StatusBadge status={leave.status} />
@@ -167,6 +186,7 @@ export default function LeaveReview({ scope }) {
       <Modal
         isOpen={Boolean(target)}
         onClose={closeModal}
+        isBusy={isSaving}
         title={isApproving ? "Approve leave request" : "Reject leave request"}
         description="The employee will be notified of your decision."
       >
@@ -184,6 +204,7 @@ export default function LeaveReview({ scope }) {
                   "Working days",
                   formatDays(target.leave.work_days),
                 ],
+                target.leave.also_off?.length > 0 && ["Also off", target.leave.also_off.join(", ")],
                 ["Reason", target.leave.reason],
               ]
                 .filter(Boolean)
@@ -211,7 +232,7 @@ export default function LeaveReview({ scope }) {
             />
 
             <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal}>
+              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
                 Cancel
               </Button>
               <Button

@@ -18,6 +18,11 @@ export const NAV_GROUPS = [
         icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z",
       },
       {
+        name: "My Requests",
+        path: "/requests",
+        icon: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+      },
+      {
         name: "Team Leaves",
         path: "/team-leaves",
         headOnly: true,
@@ -28,6 +33,12 @@ export const NAV_GROUPS = [
         path: "/team-attendance",
         headOnly: true,
         icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+      },
+      {
+        name: "Team Requests",
+        path: "/team-requests",
+        headOnly: true,
+        icon: "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
       },
       {
         name: "Payslips",
@@ -60,6 +71,11 @@ export const NAV_GROUPS = [
         path: "/admin/offices",
         icon: "M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z",
       },
+      {
+        name: "Announcements",
+        path: "/admin/announcements",
+        icon: "M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z",
+      },
     ],
   },
   {
@@ -75,6 +91,16 @@ export const NAV_GROUPS = [
         name: "Leave Requests",
         path: "/admin/leaves",
         icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4",
+      },
+      {
+        name: "Requests",
+        path: "/admin/requests",
+        icon: "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4",
+      },
+      {
+        name: "Work Hours",
+        path: "/admin/work-hours",
+        icon: "M12 6v6l4 2M8 2h8M12 22a8 8 0 100-16 8 8 0 000 16z",
       },
       {
         name: "Holidays",

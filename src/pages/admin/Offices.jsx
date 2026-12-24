@@ -11,6 +11,7 @@ import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../../componen
 export default function Offices() {
   const { offices, fetchOffices, createOffice, updateOffice, deleteOffice, loading } = useAdminStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedOffice, setSelectedOffice] = useState(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -42,6 +43,7 @@ export default function Offices() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
     try {
       const payload = {
         ...formData,
@@ -69,6 +71,8 @@ export default function Offices() {
         title: "Something went wrong",
         text: err.response?.data?.message || "Failed to save office",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -160,6 +164,7 @@ export default function Offices() {
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          isBusy={isSaving}
           title={selectedOffice ? "Edit office" : "Add office"}
           description="Attendance is only accepted inside this radius."
         >
@@ -216,10 +221,11 @@ export default function Offices() {
                 variant="secondary"
                 className="flex-1"
                 onClick={() => setIsModalOpen(false)}
+                disabled={isSaving}
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={loading} className="flex-1">
+              <Button type="submit" loading={isSaving} className="flex-1">
                 {selectedOffice ? "Save changes" : "Create office"}
               </Button>
             </div>

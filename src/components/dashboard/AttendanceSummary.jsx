@@ -1,20 +1,7 @@
+import { formatTime } from "../attendance/attendanceFormat";
 import { StatusBadge } from "../ui/Badge";
 
 export default function AttendanceSummary({ data }) {
-  const checkIn = data?.log_in_time
-    ? new Date(data.log_in_time).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
-
-  const checkOut = data?.log_out_time
-    ? new Date(data.log_out_time).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
-
   let totalHours = "—";
 
   if (data?.log_in_time && data?.log_out_time) {
@@ -23,8 +10,8 @@ export default function AttendanceSummary({ data }) {
   }
 
   const items = [
-    { label: "Check in", value: checkIn },
-    { label: "Check out", value: checkOut },
+    { label: "Check in (WIB)", value: formatTime(data?.log_in_time) },
+    { label: "Check out (WIB)", value: formatTime(data?.log_out_time) },
     { label: "Total hours", value: totalHours },
   ];
 

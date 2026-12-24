@@ -3,14 +3,17 @@ import api from "../api/axios";
 import { API_ORIGIN, IS_RELATIVE_API } from "../api/config";
 import { io } from "socket.io-client";
 
+const MAX_TOASTS = 3;
+let lastToastId = 0;
+
 const useNotificationStore = create((set, get) => ({
   notifications: [],
+  toasts: [], // newest first
   unreadCount: 0,
   loading: false,
   socket: null,
 
   initializeSocket: () => {
-    console.log("[WS] initializeSocket called...");
     if (get().socket) return;
 
     // Socket connects to the backend origin (VITE_API_URL without /api).
@@ -27,38 +30,22 @@ const useNotificationStore = create((set, get) => ({
       transports: ["websocket", "polling"],
     });
 
-    socket.on("connect", () => {
-      console.log("[WS] Connected to server successfully!");
-    });
-
-    socket.on("connect_error", (err) => {
-      console.log("[WS] Connection Error:", err.message);
-    });
-
-    socket.on("notification", (newNotification) => {
-      console.log("[WS] New notification received:", newNotification);
-      
-      // Update state
+    socket.on("notification", (notification) => {
       set((state) => ({
-        notifications: [newNotification, ...state.notifications],
+        notifications: [notification, ...state.notifications],
         unreadCount: state.unreadCount + 1,
+        toasts: [
+          { id: ++lastToastId, title: notification.title, message: notification.message },
+          ...state.toasts,
+        ].slice(0, MAX_TOASTS),
       }));
-
-      // Add a visual toast for debugging
-      import("sweetalert2").then((Swal) => {
-        Swal.default.fire({
-          title: newNotification.title,
-          text: newNotification.message,
-          icon: "info",
-          toast: true,
-          position: "top-end",
-          timer: 3000,
-          showConfirmButton: false,
-        });
-      });
     });
 
     set({ socket });
+  },
+
+  dismissToast: (id) => {
+    set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) }));
   },
 
   disconnectSocket: () => {
@@ -77,8 +64,7 @@ const useNotificationStore = create((set, get) => ({
       const notifications = payload.notifications || [];
       const unreadCount = payload.unreadCount || 0;
       set({ notifications, unreadCount, loading: false });
-    } catch (error) {
-      console.log("Error fetching notifications:", error);
+    } catch {
       set({ loading: false });
     }
   },
@@ -96,8 +82,8 @@ const useNotificationStore = create((set, get) => ({
       const unreadCount = updatedNotifications.filter(n => !n.is_read).length;
       set({ notifications: updatedNotifications, unreadCount });
       
-    } catch (error) {
-      console.log("Error marking notification as read:", error);
+    } catch {
+      // Stays unread; the user can press it again.
     }
   },
 
@@ -110,8 +96,8 @@ const useNotificationStore = create((set, get) => ({
       );
       
       set({ notifications: updatedNotifications, unreadCount: 0 });
-    } catch (error) {
-      console.log("Error marking all notifications as read:", error);
+    } catch {
+      // Stays unread; the user can press it again.
     }
   }
 }));

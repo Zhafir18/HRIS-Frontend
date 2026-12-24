@@ -173,6 +173,7 @@ export default function LeaveRequests() {
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          isBusy={isSaving}
           title="Request leave"
           description="Fill in the dates and a short reason."
         >
@@ -236,6 +237,7 @@ export default function LeaveRequests() {
                 variant="secondary"
                 className="flex-1"
                 onClick={() => setIsModalOpen(false)}
+                disabled={isSaving}
               >
                 Cancel
               </Button>

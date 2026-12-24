@@ -1,14 +1,8 @@
 import { useState, useRef, useEffect } from "react";
+import { formatTime } from "../attendance/attendanceFormat";
+import { wibDate, wibDay } from "../attendance/workHours";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-const formatTime = (value) =>
-  value
-    ? new Date(value).toLocaleTimeString("id-ID", {
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
 
 /**
  * AttendanceCalendar — month grid of the current month.
@@ -21,32 +15,20 @@ export default function AttendanceCalendar({ attendance = [] }) {
   const calendarRef = useRef(null);
   const detailRef = useRef(null);
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstDayOfMonth = new Date(year, month, 1).getDay();
-  const offset = firstDayOfMonth === 0 ? 6 : firstDayOfMonth - 1;
-
-  const today = now.getDate();
-  const monthLabel = now.toLocaleDateString("id-ID", {
-    month: "short",
-    year: "numeric",
-  });
+  // The month in WIB. Its days have no time zone, so they are counted in UTC.
+  const [year, month, today] = wibDate().split("-").map(Number);
+  const firstDay = new Date(Date.UTC(year, month - 1, 1));
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const offset = (firstDay.getUTCDay() + 6) % 7; // Monday = 0
+  const formatMonth = (style) =>
+    firstDay.toLocaleDateString("id-ID", { month: style, year: "numeric", timeZone: "UTC" });
 
   const records = Array.isArray(attendance) ? attendance : [];
 
-  const getAttendanceForDay = (day) =>
-    records.find((att) => {
-      if (!att?.log_in_time) return false;
-      const date = new Date(att.log_in_time);
-      return (
-        date.getFullYear() === year &&
-        date.getMonth() === month &&
-        date.getDate() === day
-      );
-    });
+  const getAttendanceForDay = (day) => {
+    const date = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+    return records.find((att) => att?.log_in_time && wibDay(att.log_in_time) === date);
+  };
 
   const selectedRecord =
     selectedDay !== null ? getAttendanceForDay(selectedDay) : null;
@@ -80,7 +62,7 @@ export default function AttendanceCalendar({ attendance = [] }) {
     <div ref={calendarRef}>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm font-medium text-ink-700">
-          {now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}
+          {formatMonth("long")}
         </p>
         <div className="flex items-center gap-3 text-[11px] text-ink-500">
           <span className="flex items-center gap-1.5">
@@ -150,7 +132,7 @@ export default function AttendanceCalendar({ attendance = [] }) {
         >
           <div className="mb-2 flex items-center justify-between gap-2 border-b border-ink-700 pb-1.5">
             <p className="font-medium text-white">
-              {selectedDay} {monthLabel}
+              {selectedDay} {formatMonth("short")}
             </p>
             <button
               type="button"
@@ -163,13 +145,13 @@ export default function AttendanceCalendar({ attendance = [] }) {
           </div>
           <div className="space-y-1">
             <div className="flex justify-between gap-3">
-              <span className="text-ink-400">In</span>
+              <span className="text-ink-400">In (WIB)</span>
               <span className="tabular-nums">
                 {formatTime(selectedRecord.log_in_time)}
               </span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-ink-400">Out</span>
+              <span className="text-ink-400">Out (WIB)</span>
               <span className="tabular-nums">
                 {formatTime(selectedRecord.log_out_time)}
               </span>

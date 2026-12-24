@@ -1,6 +1,7 @@
 import Pagination from "../../components/ui/Pagination";
+import EmployeeProfilePanel from "../../components/profile/EmployeeProfilePanel";
 import Modal from "../../components/ui/Modal";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useAdminStore from "../../store/AdminStore";
 import Button from "../../components/ui/Button";
 import Swal from "sweetalert2";
@@ -25,7 +26,10 @@ export default function Users() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [detailsOf, setDetailsOf] = useState(null);
+  const closeDetails = useCallback(() => setDetailsOf(null), []);
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -85,6 +89,7 @@ export default function Users() {
       department_id: formData.department_id || null,
       ...(password && { password }),
     };
+    setIsSaving(true);
     try {
       if (isEdit) {
         await updateUser(selectedUser.id, payload);
@@ -112,6 +117,8 @@ export default function Users() {
         title: "Something went wrong",
         text: err.response?.data?.message || "Failed to save user data.",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -192,7 +199,16 @@ export default function Users() {
                     <div className="flex justify-end gap-1">
                       <button
                         type="button"
+                        onClick={() => setDetailsOf(user)}
+                        aria-label={`Details of ${user.username}`}
+                        className="rounded-md px-2.5 py-1 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-100"
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => openModal(user)}
+                        aria-label={`Edit ${user.username}`}
                         className="rounded-md px-2.5 py-1 text-sm font-medium text-brand-600 transition-colors hover:bg-brand-50"
                       >
                         Edit
@@ -200,6 +216,7 @@ export default function Users() {
                       <button
                         type="button"
                         onClick={() => handleDelete(user.id)}
+                        aria-label={`Delete ${user.username}`}
                         className="rounded-md px-2.5 py-1 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50"
                       >
                         Delete
@@ -223,9 +240,12 @@ export default function Users() {
           onPageChange={setCurrentPage}
         />
 
+        {detailsOf && <EmployeeProfilePanel user={detailsOf} onClose={closeDetails} />}
+
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
+          isBusy={isSaving}
           title={selectedUser ? "Edit user" : "Add user"}
           description={
             selectedUser
@@ -316,10 +336,11 @@ export default function Users() {
                 variant="secondary"
                 className="flex-1"
                 onClick={() => setIsModalOpen(false)}
+                disabled={isSaving}
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={loading} className="flex-1">
+              <Button type="submit" loading={isSaving} className="flex-1">
                 {selectedUser ? "Save changes" : "Create user"}
               </Button>
             </div>

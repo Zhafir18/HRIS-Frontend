@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import api from "../../api/axios";
+import downloadFile from "../../api/download";
 import useAdminStore from "../../store/AdminStore";
 import { errorMessage } from "../../store/TaskStore";
+import useWorkScheduleStore from "../../store/WorkScheduleStore";
 import Button from "../ui/Button";
+import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
+import { lateFrom, recentMonths, roundHours } from "./workHours";
 
 const MONTHS_BACK = 24;
+const NOT_LOADED = { key: "", recap: null, error: "" };
 
 const selectClass =
   "h-9 rounded-lg border border-ink-200 bg-surface px-2.5 text-sm text-ink-700 transition-colors hover:border-ink-300 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15";
@@ -14,33 +19,18 @@ const selectClass =
 const monthLabel = (month) =>
   new Date(`${month}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-const recentMonths = () => {
-  const now = new Date();
-  return Array.from({ length: MONTHS_BACK }, (_, i) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-  });
-};
-
-const saveFile = (blob, name) => {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
-
 /**
  * Attendance per employee for one month, with the same figures as the Excel file.
  * An Admin can choose a department; with isTeam it shows the one the user leads.
  */
 export default function AttendanceRecap({ isTeam = false }) {
   const { departments, fetchDepartments } = useAdminStore();
-  const [months] = useState(recentMonths);
+  const { current, fetchSchedule } = useWorkScheduleStore();
+  const [months] = useState(() => recentMonths(MONTHS_BACK));
   const [month, setMonth] = useState(months[0]);
   const [chosenId, setChosenId] = useState("");
-  const [result, setResult] = useState({ key: "", recap: null, error: "" });
+  const [result, setResult] = useState(NOT_LOADED);
+  const [version, setVersion] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const params = isTeam ? { month, scope: "team" } : { month, department_id: chosenId || undefined };
@@ -51,6 +41,10 @@ export default function AttendanceRecap({ isTeam = false }) {
   }, [isTeam, fetchDepartments]);
 
   useEffect(() => {
+    fetchSchedule();
+  }, [fetchSchedule]);
+
+  useEffect(() => {
     let isCurrent = true;
     api
       .get("/attendance/recap", { params: JSON.parse(key) })
@@ -59,7 +53,12 @@ export default function AttendanceRecap({ isTeam = false }) {
     return () => {
       isCurrent = false;
     };
-  }, [key]);
+  }, [key, version]);
+
+  const retry = () => {
+    setResult(NOT_LOADED);
+    setVersion(version + 1);
+  };
 
   const isLoading = result.key !== key;
   const recap = isLoading ? null : result.recap;
@@ -68,17 +67,9 @@ export default function AttendanceRecap({ isTeam = false }) {
   const download = async () => {
     setIsDownloading(true);
     try {
-      const res = await api.get("/attendance/recap/export", {
-        params,
-        responseType: "blob",
-      });
-      saveFile(res.data, `attendance-${month}.xlsx`);
-    } catch {
-      Swal.fire({
-        icon: "error",
-        title: "Could not download the file",
-        text: "Please check your connection and try again.",
-      });
+      await downloadFile("/attendance/recap/export", `attendance-${month}.xlsx`, params);
+    } catch (err) {
+      Swal.fire({ icon: "error", title: "Could not download the file", text: err.message });
     } finally {
       setIsDownloading(false);
     }
@@ -136,6 +127,7 @@ export default function AttendanceRecap({ isTeam = false }) {
           <TH>Absent</TH>
           <TH>No check-out</TH>
           <TH>Hours</TH>
+          <TH>Overtime hours</TH>
         </THead>
         <TBody>
           {rows.length > 0 ? (
@@ -156,19 +148,28 @@ export default function AttendanceRecap({ isTeam = false }) {
                 </TD>
                 <TD className="tabular-nums">{row.no_check_out}</TD>
                 <TD className="tabular-nums">{row.hours.toFixed(1)}</TD>
+                <TD className="tabular-nums">{roundHours(row.overtime_hours ?? 0)}</TD>
               </TR>
             ))
           ) : (
-            <EmptyRow colSpan={8} loading={isLoading}>
-              {result.error ? `Could not load the recap: ${result.error}` : "No employees in this month."}
+            <EmptyRow colSpan={9} loading={isLoading}>
+              {result.error ? (
+                <>
+                  Could not load the recap: {result.error} <RetryButton onClick={retry} />
+                </>
+              ) : (
+                "No employees in this month."
+              )}
             </EmptyRow>
           )}
         </TBody>
       </TableWrapper>
 
       <p className="text-xs text-ink-500">
-        Present includes late days. Late means checking in at 08:00 or later. Today counts once there is a
-        check-in. The file also has every day per employee.
+        Present includes late days.{" "}
+        {current && `Late now means checking in at ${lateFrom(current)} WIB or later; `}
+        {current ? "each" : "Each"} day is compared with the work hours of that day. Today counts once there is a
+        check-in. Overtime counts approved hours. The file also has every day per employee.
       </p>
     </div>
   );

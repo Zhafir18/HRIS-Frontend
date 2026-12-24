@@ -12,6 +12,7 @@ import api from "../../api/axios";
 export default function Departments() {
   const { departments, fetchDepartments, createDepartment, updateDepartment, deleteDepartment, loading } = useAdminStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [selectedDept, setSelectedDept] = useState(null);
   const [formData, setFormData] = useState({ name: "", description: "" });
   const [members, setMembers] = useState([]);
@@ -57,6 +58,7 @@ export default function Departments() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSaving(true);
     try {
       if (selectedDept) {
         await updateDepartment(selectedDept.id, {
@@ -80,6 +82,8 @@ export default function Departments() {
         title: "Something went wrong",
         text: err.response?.data?.message || "Failed to save department",
       });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -169,6 +173,7 @@ export default function Departments() {
         <Modal
           isOpen={isModalOpen}
           onClose={closeModal}
+          isBusy={isSaving}
           title={selectedDept ? "Edit department" : "Add department"}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -217,10 +222,11 @@ export default function Departments() {
                 variant="secondary"
                 className="flex-1"
                 onClick={closeModal}
+                disabled={isSaving}
               >
                 Cancel
               </Button>
-              <Button type="submit" loading={loading} className="flex-1">
+              <Button type="submit" loading={isSaving} className="flex-1">
                 {selectedDept ? "Save changes" : "Create department"}
               </Button>
             </div>

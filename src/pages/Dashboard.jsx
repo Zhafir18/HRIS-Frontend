@@ -1,5 +1,7 @@
 import AttendanceCard from "../components/dashboard/AttendanceCard";
 import AttendanceCalendar from "../components/dashboard/AttendanceCalendar";
+import AnnouncementsCard from "../components/dashboard/AnnouncementsCard";
+import ContractsEnding from "../components/dashboard/ContractsEnding";
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import Wrapper from "../components/layouts/Wrapper";
@@ -123,6 +125,7 @@ export default function Dashboard() {
             day: "numeric",
             month: "long",
             year: "numeric",
+            timeZone: "Asia/Jakarta",
           })}
         />
 
@@ -133,6 +136,8 @@ export default function Dashboard() {
             ))}
           </div>
         )}
+
+        {isAdmin && <ContractsEnding />}
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
           <section className="surface overflow-hidden xl:col-span-2">
@@ -152,6 +157,8 @@ export default function Dashboard() {
             </div>
           </section>
         </div>
+
+        <AnnouncementsCard />
       </div>
     </Wrapper>
   );

@@ -1,9 +1,10 @@
+import { wibDate } from "../attendance/workHours";
 import { formatDays } from "./leaveFormat";
 
 export default function LeaveBalanceCard({ balance }) {
   if (!balance) return null;
 
-  const isUpcoming = balance.year > new Date().getFullYear();
+  const isUpcoming = balance.year > Number(wibDate().slice(0, 4));
   const parts = [
     ["Yearly quota", balance.quota],
     ["Carried over", balance.carried],

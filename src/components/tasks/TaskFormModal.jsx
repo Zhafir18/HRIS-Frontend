@@ -31,9 +31,9 @@ export default function TaskFormModal({ task, members, onClose, onSaved }) {
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={task ? "Edit task" : "New task"}>
+    <Modal isOpen onClose={onClose} isBusy={saving} title={task ? "Edit task" : "New task"}>
       <form onSubmit={submit} className="space-y-4">
-        <TextField id="task-title" label="Title" autoFocus required maxLength={150} value={form.title} onChange={update("title")} />
+        <TextField id="task-title" label="Title" data-autofocus required maxLength={150} value={form.title} onChange={update("title")} />
         <TextareaField id="task-description" label="Description" rows={3} value={form.description} onChange={update("description")} />
         <SelectField id="task-assignee" label="Assignee" required value={form.assignee_id} onChange={update("assignee_id")}>
           <option value="">Select member</option>
@@ -50,7 +50,7 @@ export default function TaskFormModal({ task, members, onClose, onSaved }) {
           <TextField id="task-due-date" label="Due date" type="date" value={form.due_date} onChange={update("due_date")} />
         </div>
         <div className="flex gap-2 pt-1">
-          <Button variant="secondary" className="flex-1" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" className="flex-1" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" loading={saving} className="flex-1">{task ? "Save changes" : "Create task"}</Button>
         </div>
       </form>

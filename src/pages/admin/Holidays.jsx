@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { wibDate } from "../../components/attendance/workHours";
 import Wrapper from "../../components/layouts/Wrapper";
 import Button from "../../components/ui/Button";
 import { TextField } from "../../components/ui/Field";
@@ -20,11 +21,12 @@ const formatLong = (date) =>
     day: "numeric",
     month: "long",
     year: "numeric",
+    timeZone: "UTC", // a calendar date, not a moment
   });
 
 export default function Holidays() {
   const { holidays, fetchHolidays, saveHoliday, deleteHoliday, loading } = useLeaveStore();
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [year, setYear] = useState(() => wibDate().slice(0, 4));
   const [editing, setEditing] = useState(null); // null = closed, {} = new
   const [form, setForm] = useState(EMPTY_FORM);
   const [isSaving, setIsSaving] = useState(false);
@@ -41,7 +43,7 @@ export default function Holidays() {
     load();
   }, [load]);
 
-  const thisYear = new Date().getFullYear();
+  const thisYear = Number(wibDate().slice(0, 4));
   const years = [
     ...new Set([thisYear, thisYear + 1, ...holidays.map(({ date }) => Number(date.slice(0, 4)))]),
   ].sort();
@@ -156,6 +158,7 @@ export default function Holidays() {
         <Modal
           isOpen={Boolean(editing)}
           onClose={closeModal}
+          isBusy={isSaving}
           title={editing?.id ? "Edit holiday" : "Add holiday"}
         >
           <form onSubmit={save} className="space-y-4">
@@ -177,7 +180,7 @@ export default function Holidays() {
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
             <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal}>
+              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
                 Cancel
               </Button>
               <Button type="submit" loading={isSaving} className="flex-1">
