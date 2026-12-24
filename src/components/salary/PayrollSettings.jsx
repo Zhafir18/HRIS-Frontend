@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import Button from "../ui/Button";
@@ -56,7 +57,7 @@ export default function PayrollSettings() {
       const values = toForm(res.data.data);
       setSaved(values);
       setForm(values);
-      Swal.fire({ icon: "success", title: "Payroll settings saved", timer: 1500, showConfirmButton: false });
+      notify("Payroll settings saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save the payroll settings", text: errorMessage(err) });
     } finally {

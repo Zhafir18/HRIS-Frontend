@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import api from "../../api/axios";
 import { errorMessage } from "../../store/TaskStore";
 import useUserStore from "../../store/UserStore";
 import ReviewFilters from "../filters/ReviewFilters";
 import useTab from "../filters/useTab";
-import Button from "../ui/Button";
 import { TextareaField } from "../ui/Field";
-import Modal from "../ui/Modal";
+import FormPanel from "../ui/FormPanel";
 import Tabs from "../ui/Tabs";
 import RequestList from "./RequestList";
 import { REQUEST_KINDS, REQUEST_TABS } from "./requestKinds";
@@ -57,12 +57,7 @@ function ReviewList({ kind, scope }) {
       });
       setTarget(null);
       list.reload();
-      Swal.fire({
-        icon: "success",
-        title: target.action.done,
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(target.action.done);
     } catch (err) {
       // Decided or cancelled by someone else meanwhile: show what it is now.
       if ([404, 409].includes(err.response?.status)) {
@@ -106,57 +101,44 @@ function ReviewList({ kind, scope }) {
         renderActions={renderActions}
       />
 
-      <Modal
-        isOpen={Boolean(target)}
-        onClose={closeModal}
-        isBusy={isSaving}
-        title={target?.action === WITHDRAW ? "Withdraw approval" : `${target?.action.label} ${kind.name} request`}
-        description="The employee will be notified of your decision."
-      >
-        {target && (
-          <div className="space-y-4">
-            <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
-              {[
-                ["Employee", target.row.user?.username],
-                ...kind.details(target.row).map((text, i) => [kind.columns[i], text]),
-                ["Reason", target.row.reason],
-              ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="shrink-0 text-ink-500">{label}</dt>
-                  <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
+      {target && (
+        <FormPanel
+          title={target.action === WITHDRAW ? "Withdraw approval" : `${target.action.label} ${kind.name} request`}
+          description="The employee will be notified of your decision."
+          values={note}
+          onClose={closeModal}
+          onSubmit={confirm}
+          isSaving={isSaving}
+          submitLabel={target.action.label}
+          submitVariant={target.action.variant}
+        >
+          <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
+            {[
+              ["Employee", target.row.user?.username],
+              ...kind.details(target.row).map((text, i) => [kind.columns[i], text]),
+              ["Reason", target.row.reason],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4">
+                <dt className="shrink-0 text-ink-500">{label}</dt>
+                <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
-            {target.action === WITHDRAW && (
-              <p className="text-sm text-ink-600">The request becomes rejected and its hours no longer count.</p>
-            )}
+          {target.action === WITHDRAW && (
+            <p className="text-sm text-ink-600">The request becomes rejected and its hours no longer count.</p>
+          )}
 
-            <TextareaField
-              id="review-note"
-              label="Note to employee (optional)"
-              rows={3}
-              maxLength={500}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-
-            <div className="flex gap-2 pt-1">
-              <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-                Cancel
-              </Button>
-              <Button
-                onClick={confirm}
-                loading={isSaving}
-                className="flex-1"
-                variant={target.action.variant}
-              >
-                {target.action.label}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
+          <TextareaField
+            id="review-note"
+            label="Note to employee (optional)"
+            rows={3}
+            maxLength={500}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </FormPanel>
+      )}
     </>
   );
 }

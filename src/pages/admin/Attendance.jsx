@@ -1,5 +1,5 @@
 import Pagination from "../../components/ui/Pagination";
-import Modal from "../../components/ui/Modal";
+import SidePanel from "../../components/ui/SidePanel";
 import { useCallback, useState } from "react";
 import usePagedList from "../../api/usePagedList";
 import DateRangeFilter from "../../components/filters/DateRangeFilter";
@@ -158,15 +158,16 @@ function AttendanceLogs() {
         onPageChange={list.setPage}
       />
 
-      <Modal
-        isOpen={Boolean(selected)}
-        onClose={closeDetail}
-        title={selected?.user?.username ? `Attendance of ${selected.user.username}` : "Attendance"}
-        description={selected ? formatDay(selected.log_in_time, { dateStyle: "full" }) : ""}
-        maxWidth="max-w-3xl"
-      >
-        {selected && <AttendanceDetail record={selected} />}
-      </Modal>
+      {selected && (
+        <SidePanel
+          onClose={closeDetail}
+          title={selected.user?.username ? `Attendance of ${selected.user.username}` : "Attendance"}
+          description={formatDay(selected.log_in_time, { dateStyle: "full" })}
+          isWide
+        >
+          <AttendanceDetail record={selected} />
+        </SidePanel>
+      )}
     </div>
   );
 }

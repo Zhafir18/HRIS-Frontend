@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../store/NotificationStore";
 import api from "../api/axios";
 import Wrapper from "../components/layouts/Wrapper";
 import ContactFields from "../components/profile/ContactFields";
@@ -30,7 +31,7 @@ function ContactForm({ profile }) {
     setIsSaving(true);
     try {
       await api.put("/profiles/me", toPayload(form));
-      Swal.fire({ icon: "success", title: "Profile saved", timer: 1500, showConfirmButton: false });
+      notify("Profile saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save the profile", text: errorMessage(err) });
     } finally {

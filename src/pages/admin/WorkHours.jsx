@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import { formatHours, lateFrom, wibDate } from "../../components/attendance/workHours";
 import Wrapper from "../../components/layouts/Wrapper";
 import Badge from "../../components/ui/Badge";
 import Button from "../../components/ui/Button";
 import { TextField } from "../../components/ui/Field";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import PageHeader from "../../components/ui/PageHeader";
 import RetryButton from "../../components/ui/RetryButton";
 import Skeleton from "../../components/ui/Skeleton";
@@ -78,14 +79,13 @@ export default function WorkHours() {
     });
   };
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     setIsSaving(true);
     try {
       await saveSchedule({ ...form, grace_minutes: Number(form.grace_minutes) });
       setForm(null);
       fetchSchedule();
-      Swal.fire({ icon: "success", title: "Work hours saved", timer: 1500, showConfirmButton: false });
+      notify("Work hours saved");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not save work hours", text: errorMessage(err) });
     } finally {
@@ -178,71 +178,63 @@ export default function WorkHours() {
           </TBody>
         </TableWrapper>
 
-        <Modal
-          isOpen={Boolean(form)}
-          onClose={closeModal}
-          isBusy={isSaving}
-          title={isEditing ? "Edit work hours" : "Change work hours"}
-          description="Days before the start date keep their own hours."
-        >
-          {form && (
-            <form onSubmit={save} className="space-y-4">
+        {form && (
+          <FormPanel
+            title={isEditing ? "Edit work hours" : "Change work hours"}
+            description="Days before the start date keep their own hours."
+            values={form}
+            onClose={closeModal}
+            onSubmit={save}
+            isSaving={isSaving}
+            submitLabel="Save work hours"
+          >
+            <TextField
+              id="effective-from"
+              label="Start date"
+              type="date"
+              required
+              min={today}
+              disabled={isEditing}
+              hint={isEditing ? "To use another date, delete this change and add a new one." : undefined}
+              value={form.effective_from}
+              onChange={change("effective_from")}
+            />
+            <div className="grid grid-cols-2 gap-3">
               <TextField
-                id="effective-from"
-                label="Start date"
-                type="date"
+                id="start-time"
+                label="Start time (WIB)"
+                type="time"
                 required
-                min={today}
-                disabled={isEditing}
-                hint={isEditing ? "To use another date, delete this change and add a new one." : undefined}
-                value={form.effective_from}
-                onChange={change("effective_from")}
+                value={form.start_time}
+                onChange={change("start_time")}
               />
-              <div className="grid grid-cols-2 gap-3">
-                <TextField
-                  id="start-time"
-                  label="Start time (WIB)"
-                  type="time"
-                  required
-                  value={form.start_time}
-                  onChange={change("start_time")}
-                />
-                <TextField
-                  id="end-time"
-                  label="End time (WIB)"
-                  type="time"
-                  required
-                  value={form.end_time}
-                  onChange={change("end_time")}
-                />
-              </div>
               <TextField
-                id="grace-minutes"
-                label="Grace (minutes)"
-                type="number"
+                id="end-time"
+                label="End time (WIB)"
+                type="time"
                 required
-                min={0}
-                max={120}
-                step={1}
-                hint={
-                  form.start_time && form.grace_minutes !== ""
-                    ? `Checking in at ${lateFrom(form)} WIB or later counts as late.`
-                    : undefined
-                }
-                value={form.grace_minutes}
-                onChange={change("grace_minutes")}
+                value={form.end_time}
+                onChange={change("end_time")}
               />
-              <div className="flex gap-2 pt-1">
-                <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-                  Cancel
-                </Button>
-                <Button type="submit" loading={isSaving} className="flex-1">
-                  Save work hours
-                </Button>
-              </div>
-            </form>
-          )}
-        </Modal>
+            </div>
+            <TextField
+              id="grace-minutes"
+              label="Grace (minutes)"
+              type="number"
+              required
+              min={0}
+              max={120}
+              step={1}
+              hint={
+                form.start_time && form.grace_minutes !== ""
+                  ? `Checking in at ${lateFrom(form)} WIB or later counts as late.`
+                  : undefined
+              }
+              value={form.grace_minutes}
+              onChange={change("grace_minutes")}
+            />
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

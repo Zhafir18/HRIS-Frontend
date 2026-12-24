@@ -4,9 +4,18 @@ import useDialogFocus from "./useDialogFocus";
 /**
  * SidePanel — dialog that slides in from the right, over the page.
  * Focus moves in on open, stays inside, and goes back to the opener on close.
+ * Forms go in with FormPanel. Another `bodyKey` starts the content at the top.
  * `returnFocusSelector` finds the opener again if it was re-created meanwhile.
  */
-export default function SidePanel({ onClose, title, returnFocusSelector, children }) {
+export default function SidePanel({
+  onClose,
+  title,
+  description,
+  isWide = false,
+  bodyKey,
+  returnFocusSelector,
+  children,
+}) {
   const titleId = useId();
   const panelRef = useRef(null);
 
@@ -22,10 +31,15 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex w-full animate-slide-in-right flex-col bg-surface shadow-pop focus-visible:ring-0 focus-visible:ring-offset-0 motion-reduce:animate-none sm:w-[480px] sm:border-l sm:border-ink-200"
+        className={`absolute inset-y-0 right-0 flex w-full animate-slide-in-right flex-col bg-surface shadow-pop focus-visible:ring-0 focus-visible:ring-offset-0 motion-reduce:animate-none sm:border-l sm:border-ink-200 ${
+          isWide ? "md:w-[760px]" : "sm:w-[480px]"
+        }`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-ink-200 px-5 py-4">
-          <h2 id={titleId} className="min-w-0 break-words text-base font-semibold leading-snug text-ink-900">{title}</h2>
+          <div className="min-w-0 break-words">
+            <h2 id={titleId} className="text-base font-semibold leading-snug text-ink-900">{title}</h2>
+            {description && <p className="mt-0.5 text-sm text-ink-500">{description}</p>}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -37,7 +51,7 @@ export default function SidePanel({ onClose, title, returnFocusSelector, childre
             </svg>
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div key={bodyKey} className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
       </div>
     </div>
   );

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import api from "../../api/axios";
 import usePagedList from "../../api/usePagedList";
 import AnnouncementList from "../../components/announcements/AnnouncementList";
 import Wrapper from "../../components/layouts/Wrapper";
 import Button from "../../components/ui/Button";
-import confirmDialog, { confirmDiscard } from "../../components/ui/confirmDialog";
+import confirmDialog from "../../components/ui/confirmDialog";
 import { SelectField, TextareaField, TextField } from "../../components/ui/Field";
-import Modal from "../../components/ui/Modal";
+import FormPanel from "../../components/ui/FormPanel";
 import PageHeader from "../../components/ui/PageHeader";
 import Pagination from "../../components/ui/Pagination";
 import useAdminStore from "../../store/AdminStore";
@@ -28,18 +29,13 @@ export default function Announcements() {
     );
   }, [fetchDepartments]);
 
-  const closeModal = async () => {
-    const isEdited = Object.keys(EMPTY_FORM).some((name) => form[name] !== EMPTY_FORM[name]);
-    if (isEdited && !(await confirmDiscard("Discard this announcement?"))) return;
-    setForm(null);
-  };
+  const closeModal = () => setForm(null);
   const field = (name) => ({
     value: form[name],
     onChange: (e) => setForm({ ...form, [name]: e.target.value }),
   });
 
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
     setIsSaving(true);
     try {
       await api.post("/announcements", {
@@ -50,7 +46,7 @@ export default function Announcements() {
       setForm(null);
       list.setPage(1);
       list.reload();
-      Swal.fire({ icon: "success", title: "Announcement posted", timer: 1500, showConfirmButton: false });
+      notify("Announcement posted");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not post the announcement", text: errorMessage(err) });
     } finally {
@@ -103,44 +99,35 @@ export default function Announcements() {
           />
         </div>
 
-        <Modal
-          isOpen={Boolean(form)}
-          onClose={closeModal}
-          isBusy={isSaving}
-          title="New announcement"
-          description="Plain text. It cannot be edited after posting."
-          maxWidth="max-w-lg"
-        >
-          {form && (
-            <form onSubmit={save} className="space-y-4">
-              <SelectField id="announcement-department" label="For" {...field("department_id")}>
-                <option value="">Everyone</option>
-                {departments.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </SelectField>
-              <TextField id="announcement-title" label="Title" required maxLength={150} {...field("title")} />
-              <TextareaField
-                id="announcement-body"
-                label="Text"
-                required
-                rows={8}
-                maxLength={5000}
-                {...field("body")}
-              />
-              <div className="flex gap-2 pt-1">
-                <Button variant="secondary" className="flex-1" onClick={closeModal} disabled={isSaving}>
-                  Cancel
-                </Button>
-                <Button type="submit" loading={isSaving} className="flex-1">
-                  Post
-                </Button>
-              </div>
-            </form>
-          )}
-        </Modal>
+        {form && (
+          <FormPanel
+            title="New announcement"
+            description="Plain text. It cannot be edited after posting."
+            values={form}
+            onClose={closeModal}
+            onSubmit={save}
+            isSaving={isSaving}
+            submitLabel="Post"
+          >
+            <SelectField id="announcement-department" label="For" {...field("department_id")}>
+              <option value="">Everyone</option>
+              {departments.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </SelectField>
+            <TextField id="announcement-title" label="Title" required maxLength={150} {...field("title")} />
+            <TextareaField
+              id="announcement-body"
+              label="Text"
+              required
+              rows={8}
+              maxLength={5000}
+              {...field("body")}
+            />
+          </FormPanel>
+        )}
       </div>
     </Wrapper>
   );

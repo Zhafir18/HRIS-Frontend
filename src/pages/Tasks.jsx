@@ -7,7 +7,7 @@ import PageHeader from "../components/ui/PageHeader";
 import TaskColumn from "../components/tasks/TaskColumn";
 import BoardSkeleton from "../components/tasks/BoardSkeleton";
 import { TaskCardBody } from "../components/tasks/TaskCard";
-import TaskFormModal from "../components/tasks/TaskFormModal";
+import TaskFormPanel from "../components/tasks/TaskFormPanel";
 import TaskDetailPanel from "../components/tasks/TaskDetailPanel";
 import FilterBar from "../components/filters/FilterBar";
 import FilterSelect from "../components/filters/FilterSelect";
@@ -215,7 +215,7 @@ export default function Tasks() {
         />
       )}
       {form && board.isHead && (
-        <TaskFormModal
+        <TaskFormPanel
           task={form.task}
           members={board.members}
           onClose={() => setForm((current) => (current === form ? null : current))}

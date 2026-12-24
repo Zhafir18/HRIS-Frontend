@@ -21,6 +21,7 @@ import Button from "../../components/ui/Button";
 import confirmDialog from "../../components/ui/confirmDialog";
 import Pagination from "../../components/ui/Pagination";
 import Swal from "sweetalert2";
+import { notify } from "../../store/NotificationStore";
 import RetryButton from "../../components/ui/RetryButton";
 import PageHeader from "../../components/ui/PageHeader";
 import { StatusBadge } from "../../components/ui/Badge";
@@ -63,12 +64,7 @@ export default function ManageSalary() {
   const handleUpdateStatus = async (id, status) => {
     try {
       await updateSalaryStatus(id, status);
-      Swal.fire({
-        icon: "success",
-        title: `Marked as ${status.toLowerCase()}`,
-        timer: 1800,
-        showConfirmButton: false,
-      });
+      notify(`Marked as ${status.toLowerCase()}`);
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not update status", text: errorMessage(err) });
     }
@@ -85,7 +81,7 @@ export default function ManageSalary() {
 
     try {
       await deleteSalary(id);
-      Swal.fire({ icon: "success", title: "Record removed", timer: 1800, showConfirmButton: false });
+      notify("Record removed");
     } catch (err) {
       Swal.fire({ icon: "error", title: "Could not delete record", text: errorMessage(err) });
     }
