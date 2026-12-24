@@ -10,6 +10,7 @@ export const NAV_GROUPS = [
       {
         name: "Tasks",
         path: "/tasks",
+        showsInbox: true, // the number of requests an Admin has to decide
         icon: "M9 4.5v15m6-15v15M4.125 19.5h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z",
       },
       {

@@ -2,7 +2,8 @@ import Button from "./Button";
 
 /**
  * Form that fills a SidePanel. Its buttons stay in view at the bottom, with
- * `summary` (such as a total) above them.
+ * `summary` (such as a total) above them. otherAction ({ label, variant, isSaving,
+ * onClick }) takes the place of Cancel, for a choice between two outcomes.
  */
 export default function PanelForm({
   onSubmit,
@@ -13,6 +14,7 @@ export default function PanelForm({
   canSubmit = true,
   isSaving,
   summary,
+  otherAction,
   children,
 }) {
   const submit = (e) => {
@@ -31,10 +33,28 @@ export default function PanelForm({
       <div className="sticky -bottom-5 -mx-5 -mb-5 mt-5 space-y-3 border-t border-ink-200 bg-surface px-5 py-4">
         {summary}
         <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={isSaving}>
-            {cancelLabel}
-          </Button>
-          <Button type="submit" variant={submitVariant} loading={isSaving} disabled={!canSubmit} className="flex-1">
+          {otherAction ? (
+            <Button
+              variant={otherAction.variant}
+              className="flex-1"
+              onClick={otherAction.onClick}
+              loading={otherAction.isSaving}
+              disabled={isSaving}
+            >
+              {otherAction.label}
+            </Button>
+          ) : (
+            <Button variant="secondary" className="flex-1" onClick={onCancel} disabled={isSaving}>
+              {cancelLabel}
+            </Button>
+          )}
+          <Button
+            type="submit"
+            variant={submitVariant}
+            loading={isSaving && !otherAction?.isSaving}
+            disabled={!canSubmit || isSaving}
+            className="flex-1"
+          >
             {submitLabel}
           </Button>
         </div>

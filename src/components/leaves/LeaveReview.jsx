@@ -1,21 +1,17 @@
-import { useCallback, useState } from "react";
-import Swal from "sweetalert2";
-import { notify } from "../../store/NotificationStore";
+import { useState } from "react";
 import usePagedList from "../../api/usePagedList";
-import useLeaveStore from "../../store/LeaveStore";
-import { errorMessage } from "../../store/TaskStore";
 import ReviewFilters from "../filters/ReviewFilters";
 import NoResults from "../filters/NoResults";
 import { DATE, ID, REQUEST_STATUSES, TEXT, choice } from "../filters/filterFields";
 import useFilters from "../filters/useFilters";
 import FilterSelect from "../filters/FilterSelect";
 import Badge, { StatusBadge } from "../ui/Badge";
-import { TextareaField } from "../ui/Field";
-import FormPanel from "../ui/FormPanel";
 import Pagination from "../ui/Pagination";
 import RetryButton from "../ui/RetryButton";
 import { TableWrapper, THead, TH, TBody, TR, TD, EmptyRow } from "../ui/Table";
-import { LEAVE_TYPES, formatDate, formatDays } from "./leaveFormat";
+import DecisionPanel from "../requests/DecisionPanel";
+import { APPROVE, REJECT, decisionRows, leaveDates } from "../requests/decisions";
+import { LEAVE_TYPES } from "./leaveFormat";
 
 const PAGE_SIZE = 8;
 
@@ -29,11 +25,6 @@ const TEAM_FILTERS = {
 };
 const ADMIN_FILTERS = { ...TEAM_FILTERS, department_id: ID };
 
-const ACTIONS = {
-  APPROVED: { label: "Approve", className: "text-emerald-700 hover:bg-emerald-50" },
-  REJECTED: { label: "Reject", className: "text-rose-600 hover:bg-rose-50" },
-};
-
 const MAX_NAMES = 3;
 
 const shortNames = (names) =>
@@ -42,9 +33,9 @@ const shortNames = (names) =>
     : names.join(", ");
 
 const actionsFor = (status, canRevise) => {
-  if (status === "PENDING") return ["APPROVED", "REJECTED"];
+  if (status === "PENDING") return [APPROVE, REJECT];
   if (!canRevise) return [];
-  return [status === "APPROVED" ? "REJECTED" : "APPROVED"];
+  return [status === "APPROVED" ? REJECT : APPROVE];
 };
 
 /**
@@ -53,35 +44,16 @@ const actionsFor = (status, canRevise) => {
  * department of the signed-in head.
  */
 export default function LeaveReview({ scope }) {
-  const updateLeaveStatus = useLeaveStore((state) => state.updateLeaveStatus);
   const filters = useFilters(scope === "admin" ? ADMIN_FILTERS : TEAM_FILTERS);
   const list = usePagedList(`/leave-requests/${scope}`, PAGE_SIZE, filters.params, filters.paging);
   const [target, setTarget] = useState(null); // { leave, action }
-  const [note, setNote] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
 
-  const closeModal = useCallback(() => setTarget(null), []);
-
-  const open = (leave, action) => {
-    setNote("");
-    setTarget({ leave, action });
+  const settle = () => {
+    setTarget(null);
+    list.reload();
   };
 
-  const confirm = async () => {
-    setIsSaving(true);
-    try {
-      await updateLeaveStatus(target.leave.id, target.action, note);
-      setTarget(null);
-      list.reload();
-      notify(`Request ${target.action.toLowerCase()}`);
-    } catch (err) {
-      Swal.fire({ icon: "error", title: "Could not update request", text: errorMessage(err) });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const isApproving = target?.action === "APPROVED";
+  const isApproving = target?.action === APPROVE;
 
   return (
     <div className="space-y-4">
@@ -119,7 +91,7 @@ export default function LeaveReview({ scope }) {
                   <Badge tone="neutral">{LEAVE_TYPES[leave.type] || leave.type}</Badge>
                 </TD>
                 <TD className="whitespace-nowrap">
-                  {formatDate(leave.start_date)} – {formatDate(leave.end_date)}
+                  {leaveDates(leave)}
                   {leave.also_off?.length > 0 && (
                     <div
                       className="max-w-[12rem] whitespace-normal text-xs text-ink-500 [overflow-wrap:anywhere]"
@@ -142,12 +114,12 @@ export default function LeaveReview({ scope }) {
                   <div className="flex justify-end gap-1">
                     {actionsFor(leave.status, scope === "admin").map((action) => (
                       <button
-                        key={action}
+                        key={action.status}
                         type="button"
-                        onClick={() => open(leave, action)}
-                        className={`rounded-md px-2.5 py-1 text-sm font-medium transition-colors ${ACTIONS[action].className}`}
+                        onClick={() => setTarget({ leave, action })}
+                        className={`rounded-md px-2.5 py-1 text-sm font-medium transition-colors ${action.className}`}
                       >
-                        {ACTIONS[action].label}
+                        {action.label}
                       </button>
                     ))}
                     {leave.status !== "PENDING" && scope !== "admin" && (
@@ -181,55 +153,21 @@ export default function LeaveReview({ scope }) {
       />
 
       {target && (
-        <FormPanel
+        <DecisionPanel
+          kind="leave"
+          request={target.leave}
+          actions={[target.action]}
           title={isApproving ? "Approve leave request" : "Reject leave request"}
-          description="The employee will be notified of your decision."
-          values={note}
-          onClose={closeModal}
-          onSubmit={confirm}
-          isSaving={isSaving}
-          submitLabel={isApproving ? "Approve" : "Reject"}
-          submitVariant={isApproving ? "success" : "danger"}
-        >
-          <dl className="space-y-1.5 rounded-lg bg-ink-50 p-3 text-sm">
-            {[
-              ["Employee", target.leave.user?.username],
-              ["Type", LEAVE_TYPES[target.leave.type] || target.leave.type],
-              [
-                "Dates",
-                `${formatDate(target.leave.start_date)} – ${formatDate(target.leave.end_date)}`,
-              ],
-              target.leave.work_days != null && [
-                "Working days",
-                formatDays(target.leave.work_days),
-              ],
-              target.leave.also_off?.length > 0 && ["Also off", target.leave.also_off.join(", ")],
-              ["Reason", target.leave.reason],
-            ]
-              .filter(Boolean)
-              .map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-4">
-                  <dt className="shrink-0 text-ink-500">{label}</dt>
-                  <dd className="min-w-0 break-words text-right text-ink-900">{value}</dd>
-                </div>
-              ))}
-          </dl>
-
-          {!isApproving && target.leave.status === "APPROVED" && (
-            <p className="text-sm text-ink-600">
-              This leave was already approved. Rejecting it gives the days back.
-            </p>
-          )}
-
-          <TextareaField
-            id="admin-note"
-            label="Note to employee (optional)"
-            rows={3}
-            placeholder={isApproving ? "Enjoy your time off!" : "Reason for rejection"}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </FormPanel>
+          rows={decisionRows("leave", target.leave)}
+          hint={
+            !isApproving &&
+            target.leave.status === "APPROVED" &&
+            "This leave was already approved. Rejecting it gives the days back."
+          }
+          notePlaceholder={isApproving ? "Enjoy your time off!" : "Reason for rejection"}
+          onClose={() => setTarget(null)}
+          onSettled={settle}
+        />
       )}
     </div>
   );

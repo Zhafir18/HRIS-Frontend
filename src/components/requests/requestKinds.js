@@ -14,6 +14,7 @@ export const formatDuration = (hours) => `${roundHours(hours)} h`;
  */
 export const REQUEST_KINDS = {
   corrections: {
+    id: "corrections",
     path: "/attendance-corrections",
     name: "correction",
     emptyText: "No correction requests yet.",
@@ -25,6 +26,7 @@ export const REQUEST_KINDS = {
     ],
   },
   overtime: {
+    id: "overtime",
     path: "/overtime",
     name: "overtime",
     canWithdraw: true, // an Admin may take back an approval
